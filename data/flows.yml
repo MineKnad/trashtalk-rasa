@@ -1,8 +1,10 @@
 flows:
-  transfer_money:
-    description: Help users send money to friends and family.
+  greet:
+    description: Greet the user when they say hello or start a conversation.
     steps:
-      - collect: recipient
-      - collect: amount
-        description: the number of US dollars to send
-      - action: utter_transfer_complete
+      - action: utter_greet
+
+  dispose_milk_carton:
+    description: Help the user dispose of a milk carton or drink carton in Nijmegen.
+    steps:
+      - action: utter_milk_carton

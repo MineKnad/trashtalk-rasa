@@ -5,13 +5,13 @@ cd /d "%~dp0"
 
 if not exist .venv (
     echo Creating virtual environment...
-    py -m venv .venv
+    uv venv .venv
 )
 
 call .venv\Scripts\activate.bat
 
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+uv pip install -r requirements.txt
+if errorlevel 1 exit /b 1
 
 if not exist models (
     echo Training Rasa model...

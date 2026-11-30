@@ -8,6 +8,9 @@ settings/
 /settings/
 **/settings/
 
+# Generated test results
+test_results/
+
 # Rasa
 .rasa/
 models/

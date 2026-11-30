@@ -224,9 +224,15 @@ rules:
 
 - item_id: used_tissue
   aliases:
+  - tissue
+  - tissues
+  - paper tissue
+  - paper tissues
   - used tissue
+  - used tissues
   - dirty tissue
   - used paper tissue
+  - paper handkerchief
   condition: any
   bin: Residual waste (restafval)
   preparation: null

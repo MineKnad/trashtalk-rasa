@@ -1,11 +1,24 @@
 flows:
   pattern_chitchat:
-    description: Conversation repair flow for off-topic interactions that won't disrupt the main conversation. should not respond to greetings or anything else for which there is a flow defined
-    name: pattern chitchat
+    description: >
+      Handle casual conversation unrelated to waste disposal. Do not use this pattern for disposal requests or waste-related
+      follow-up questions.
+
     steps:
       - action: utter_free_chitchat_response
+
   pattern_search:
-    description: Flow for handling knowledge-based questions
-    name: pattern search
+    description: >
+      Handle general informational requests that cannot be answered through a disposal flow.
+      Questions about disposing of a specific waste item belong to dispose_waste.
+
     steps:
-      - action: utter_free_chitchat_response
+      - action: utter_search_unavailable
+
+  pattern_completed:
+    description: >
+      Complete the current flow without requiring confirmation from the user.
+
+    steps:
+      - noop: true
+        next: END

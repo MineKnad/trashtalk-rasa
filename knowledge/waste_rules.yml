@@ -46,13 +46,28 @@ rules:
 - item_id: milk_carton
   aliases:
     - milk carton
+    - milk box
+    - milk container
+    - milk package
+    - milk cartons
+    - empty milk carton
+    - empty milk cartons
+    - empty milk box
+    - empty milk container
+    - empty milk package
     - drink carton
+    - drink cartons
     - juice carton
+    - juice cartons
+    - empty juice carton
+    - empty juice cartons
     - beverage carton
+    - empty drink carton
+    - empty drink cartons
   condition: any
-  bin: Plastic+ (PMD)
+  bin: Plastic+ (PMD = plastic, metal, drink cartons)
   preparation: Empty it and flatten it. Rinsing is not necessary.
-  reason: Drink cartons are collected with the household plastic and metal packaging.
+  reason: Drink cartons are collected with the household plastic and metal packaging, so their materials can be recycled.
   source_url: https://www.dar.nl/afval/plastic-blik-en-pak/
   verified_on: '2026-11-30'
   review_status: pending
@@ -189,10 +204,18 @@ rules:
   aliases:
   - newspaper
   - newspapers
+  - old newspaper
+  - old newspapers
+  - magazine
+  - magazines
+  - old magazine
+  - old magazines
+  - leaflet
+  - leaflets
   condition: any
   bin: Paper and cardboard (oud papier en karton)
   preparation: Keep it clean and dry.
-  reason: Paper can be recycled into new paper products.
+  reason: Paper can be recycled into new paper products, but only if it's clean.
   source_url: https://www.dar.nl/afval/oud-papier-en-karton/
   verified_on: '2026-11-30'
   review_status: pending
@@ -201,7 +224,13 @@ rules:
   aliases:
   - glass jar
   - jam jar
+  - jar
   - empty jam jar
+  - empty glass jar
+  - empty jar
+  - empty jam jars
+  - empty glass jars
+  - empty jars
   condition: any
   bin: Glass container (glasbak)
   preparation: Empty it; the lid can stay on. Sort by colour where indicated.
@@ -214,6 +243,8 @@ rules:
   aliases:
   - banana peel
   - banana skin
+  - banana peels
+  - banana skins
   condition: any
   bin: Organic waste (GFT)
   preparation: Remove any non-organic packaging.
@@ -227,6 +258,9 @@ rules:
   - used tissue
   - dirty tissue
   - used paper tissue
+  - used paper tissues
+  - dirty paper tissue
+  - dirty paper tissues
   condition: any
   bin: Residual waste (restafval)
   preparation: null
@@ -241,6 +275,10 @@ rules:
   - deposit can
   - statiegeld bottle
   - statiegeld can
+  - bottle with deposit
+  - can with deposit
+  - bottle with statiegeld
+  - can with statiegeld
   condition: any
   bin: Deposit return point (statiegeld)
   preparation: Empty it, keep the barcode readable and do not crush it. Leave the cap on bottles if possible.  

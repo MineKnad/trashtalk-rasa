@@ -4,7 +4,27 @@ flows:
     steps:
       - action: utter_greet
 
-  dispose_milk_carton:
-    description: Help the user dispose of a milk carton or drink carton in Nijmegen.
+  dispose_waste:
+    description: >
+      Provide waste disposal instructions for Nijmegen.
+      Start this flow for every new waste disposal request, including follow-up requests about another item.
+      
+      Each new item requires a new execution of this flow, even if a previous disposal request was completed.
+
+      Examples:
+      - Where should I throw away a milk carton?
+      - And an LED lamp?
+      - What about a tissue?
+      - A banana peel?
+      - How do I dispose of batteries?
+
     steps:
-      - action: utter_milk_carton
+      - collect: waste_item
+        description: >
+          The name of the single waste item that the user wants to dispose of. Extract only the item name while preserving relevant material
+          and type information. Do not include disposal instructions in the slot value.
+
+      - action: action_lookup_waste
+        #description: 
+        #  Look up the waste item in the knowledge base and provide the user with the correct disposal instructions, 
+        #  including the appropriate bin, preparation steps, and any relevant notes or warnings.

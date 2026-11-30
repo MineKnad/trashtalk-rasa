@@ -42,10 +42,10 @@ action_endpoint:
 #  queue: queue
 
 # Allow rephrasing of responses using a Rasa-hosted model
-nlg:
-  type: rephrase
-  llm:
-    model_group: rasa_command_generation_model
+# nlg:
+#   type: rephrase
+#   llm:
+#     model_group: rasa_command_generation_model
 
 model_groups:
   - id: rasa_command_generation_model

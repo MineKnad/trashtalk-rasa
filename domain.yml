@@ -1,11 +1,26 @@
 version: "3.1"
 
+slots:
+  waste_item:
+    type: text
+    mappings:
+      - type: from_llm
+
+actions:
+  - action_lookup_waste
+
 responses:
   utter_greet:
     - text: "Hi! I'm TrashTalk. I help you figure out how to dispose of waste correctly in Nijmegen. What are you going to throw away?"
 
-  utter_milk_carton:
-    - text: "Put it with PMD: plastic, metal and drink cartons. Just make sure it is empty before you throw it away."
+  utter_ask_waste_item:
+    - text: "What waste item would you like to throw away?"
 
   utter_free_chitchat_response:
     - text: "I can help you with waste and recycling questions in Nijmegen."
+
+  utter_search_unavailable:
+    - text: "I don't have additional information about that. You can check the official DAR website: https://www.dar.nl/nijmegen/"
+
+  utter_can_do_something_else:
+    - text: "Is there another waste item I can help you with?"

@@ -9,19 +9,19 @@ from enum import Enum
 
 class WasteCondition(str, Enum):
     """Supported conditions of a waste item."""
-    
+
     ANY = "any"
     CLEAN = "clean"
     GREASY = "greasy"
     MIXED = "mixed"
     UNKNOWN = "unknown"
     DIRTY = "dirty"
-    
+
 
 @dataclass(frozen=True)
 class WastePart:
     """A separately disposable component of a waste item."""
-    
+
     name: str
     bin: str
 
@@ -29,7 +29,7 @@ class WastePart:
 @dataclass(frozen=True)
 class WasteRule:
     """A disposal rule for a specific item and condition."""
-    
+
     item_id: str
     aliases: tuple[str]
     condition: WasteCondition
@@ -42,13 +42,13 @@ class WasteRule:
     parts: tuple[WastePart, ...] = ()
     supporting_source_url: str | None = None
     source_note: str | None = None
-    
+
 
 @dataclass(frozen=True)
 class Clarification:
     """A question used to resolve an ambiguous waste item."""
-    
-    #item_id: str
+
+    # item_id: str
     identifier: str
     question: str
     aliases: tuple[str, ...] = ()
@@ -59,17 +59,18 @@ class Clarification:
 @dataclass(frozen=True)
 class Fallback:
     """Guidance provided when no reliable rule can be selected."""
-    
+
     message: str
     source_url: str
-    
+
 
 @dataclass(frozen=True)
 class WasteKnowledge:
     """The loaded waste rules, clarifications and fallback guidance."""
-    
+
     rules: tuple[WasteRule, ...]
     clarifications: tuple[Clarification, ...]
     fallback: Fallback
-    
+
+
 LookupResult = WasteRule | Clarification | None

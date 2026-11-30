@@ -45,9 +45,7 @@ class ActionLookupWaste(Action):
         waste_item = tracker.get_slot("waste_item")
 
         if not isinstance(waste_item, str) or not waste_item.strip():
-            dispatcher.utter_message(
-                text="Please tell me what you want to throw away."
-            )
+            dispatcher.utter_message(text="Please tell me what you want to throw away.")
             return []
 
         try:

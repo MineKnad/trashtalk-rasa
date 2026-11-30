@@ -4,8 +4,20 @@ responses:
   utter_greet:
     - text: "Hi! I'm TrashTalk. I help you figure out how to dispose of waste correctly in Nijmegen. What are you going to throw away?"
 
+  utter_ask_waste_item:
+    - text: "What item are you trying to dispose of?"
+
   utter_milk_carton:
     - text: "Put it with PMD: plastic, metal and drink cartons. Just make sure it is empty before you throw it away."
 
   utter_free_chitchat_response:
     - text: "I can help you with waste and recycling questions in Nijmegen."
+
+slots:
+  waste_item:
+    type: text
+    mappings:
+      - type: from_llm
+  
+actions: 
+   - action_simple_disposal

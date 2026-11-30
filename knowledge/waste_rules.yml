@@ -47,14 +47,10 @@ rules:
   aliases:
     - milk carton
     - milk box
-    - milk container
-    - milk package
     - milk cartons
     - empty milk carton
     - empty milk cartons
     - empty milk box
-    - empty milk container
-    - empty milk package
     - drink carton
     - drink cartons
     - juice carton
@@ -224,13 +220,10 @@ rules:
   aliases:
   - glass jar
   - jam jar
-  - jar
   - empty jam jar
   - empty glass jar
-  - empty jar
   - empty jam jars
   - empty glass jars
-  - empty jars
   condition: any
   bin: Glass container (glasbak)
   preparation: Empty it; the lid can stay on. Sort by colour where indicated.
@@ -256,6 +249,7 @@ rules:
 - item_id: used_tissue
   aliases:
   - used tissue
+  - used tissues
   - dirty tissue
   - used paper tissue
   - used paper tissues
@@ -316,6 +310,8 @@ rules:
   - window envelopes
   - envelope with window
   - envelopes with window
+  - envelope with plastic window
+  - envelope with a window
   condition: any
   bin: Paper and cardboard (oud papier en karton)
   preparation: Keep it clean and dry. If there is a plastic window, it can stay in the envelope.
@@ -336,7 +332,6 @@ rules:
   - empty perfume container
   - empty perfume spray bottle
   - glass perfume bottle
-  - glass perfume bottle
   - glass perfume container
   - glass perfume spray bottle
   - old glass perfume bottle
@@ -347,7 +342,7 @@ rules:
   - empty glass perfume spray bottle
   condition: any
   bin: Glass container (glasbak)
-  preparation: null
+  preparation: "Empty the bottle. The cap can stay on."
   reason: You can keep the lid/cap on. Glass packaging can be recycled 100% into new glass.
   source_url: https://www.dar.nl/afval/glas/
   verified_on: '2026-11-30'

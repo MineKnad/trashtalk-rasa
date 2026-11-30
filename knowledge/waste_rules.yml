@@ -163,8 +163,8 @@ rules:
   - fluorescent light tube
   - TL tube
   condition: any
-  bin: Small chemical waste (klein chemisch afval, KCA) collection at a DAR recycling centre or at a participating store.
-  preparation: Keep separate from ordinary household waste.
+  bin: Small chemical waste (klein chemisch afval, KCA) at a DAR recycling centre.
+  preparation: Keep separate from ordinary household waste. Avoid breaking the tube.
   reason: Fluorescent tubes require separate collection.
   source_url: https://www.dar.nl/afval/klein-chemisch-afval/
   verified_on: '2026-11-30'
@@ -256,10 +256,11 @@ rules:
   - paint with contents
   - paint leftovers
   condition: any
-  bin: Small chemical waste (klein chemisch afval, KCA) collection at a DAR recycling centre or at a participating store.
-  preparation: null
+  bin: Small chemical waste (klein chemisch afval, KCA) at a DAR recycling centre.
+  preparation: Keep the paint in a securely closed container. Do not pour it down the drain.
   reason: Paint is listed as small chemical waste and requires separate handling.
   source_url: https://www.dar.nl/afval/klein-chemisch-afval/
   verified_on: '2026-11-30'
   review_status: pending
   source_note: Not an empty paint can.
+  supporting_source_url: https://www.milieucentraal.nl/huis-en-tuin/klussen/schilderen-van-hout-muren-en-plafonds/

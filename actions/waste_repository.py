@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Any, Mapping, cast
+from typing import Any
 
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
@@ -10,7 +10,7 @@ from actions.waste_models import (
     WasteCondition,
     WasteKnowledge,
     WastePart,
-    WasteRule    
+    WasteRule,
 )
 
 KNOWLEDGE_BASE_PATH = (
@@ -22,7 +22,7 @@ KNOWLEDGE_BASE_PATH = (
 
 class KnowledgeBaseError(Exception):
     """Raised when the knowledge base cannot be loaded or parsed."""
-    pass
+
 
 def _parse_waste_rule(
     record: dict[str, Any]

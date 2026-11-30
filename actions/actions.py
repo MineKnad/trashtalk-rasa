@@ -16,7 +16,6 @@ from actions.waste_repository import (
     load_knowledge,
 )
 
-
 logger = logging.getLogger(__name__)
 
 

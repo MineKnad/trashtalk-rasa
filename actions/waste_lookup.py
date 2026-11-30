@@ -1,5 +1,3 @@
-from pathlib import Path
-from ruamel.yaml import YAML
 
 from actions.waste_models import (
     Clarification,
@@ -7,11 +5,8 @@ from actions.waste_models import (
     LookupResult,
     WasteCondition,
     WasteKnowledge,
-    WastePart,
-    WasteRule    
+    WasteRule,
 )
-
-from actions.waste_repository import KNOWLEDGE_BASE_PATH
 
 
 def normalize_item_name(item_name: str) -> str:

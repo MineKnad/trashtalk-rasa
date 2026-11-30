@@ -11,6 +11,10 @@ settings/
 # Generated test results
 test_results/
 
+# Local debugging artifacts
+*_tracker*.json
+rasa_debug.log
+
 # Rasa
 .rasa/
 models/

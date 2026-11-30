@@ -1,0 +1,360 @@
+# legend: any = no condition needed; unknown = clarify, never classify automatically
+# for a mixed item, use parts rather than bin
+
+schema_version: 1.0
+municipality: Nijmegen
+language: en
+
+fallback:
+  condition: unknown
+  bin: null
+  message: I need more information to give reliable disposal advice. Please check the official DAR website guide if I cannot identify the item.
+  source_url: https://www.dar.nl/nijmegen/
+
+clarifications: 
+  pizza_box: 
+    question: 
+      Is the cardboard clean, greasy or food-stained, or are only some parts dirty?
+    allowed_conditions:
+      - clean
+      - greasy
+      - mixed
+      - unknown
+  generic_lamp:
+    aliases:
+      - light bulb
+      - lightbulb
+      - bulb
+      - lamp
+    question: 
+      Is it an LED, an energy-saving lamp, a fluorescent tube, or a traditional incandescent bulb?
+    allowed_item_ids: 
+      - led_bulb
+      - cfl_bulb
+      - fluorescent_tube
+      - incandescent_bulb
+  generic_bottle_or_can:
+    aliases:
+      - bottle
+      - can
+      - drink bottle
+      - drink can
+    question:
+      What material is it made from, does it have a Dutch deposit logo?
+
+rules:
+- item_id: milk_carton
+  aliases:
+    - milk carton
+    - drink carton
+    - juice carton
+    - beverage carton
+  condition: any
+  bin: Plastic+ (PMD)
+  preparation: Empty it and flatten it. Rinsing is not necessary.
+  reason: Drink cartons are collected with the household plastic and metal packaging.
+  source_url: https://www.dar.nl/afval/plastic-blik-en-pak/
+  verified on: '2026-11-30'
+  review_status: pending
+
+- item_id: pizza_box
+  aliases: &id001
+  - pizza box
+  - pizza carton
+  - pizza cardboard
+  - pizza cardboard box
+  condition: clean
+  bin: Paper and cardboard (oud papier en karton)
+  preparation: Make sure the cardboard is clean and dry.
+  reason: Clean cardboard can be recycled.
+  source_url: https://www.dar.nl/afval/oud-papier-en-karton/
+  verified on: '2026-11-30'
+  review_status: pending
+
+- item_id: pizza_box
+  aliases: *id001
+  condition: greasy
+  bin: Residual waste (restafval)
+  preparation: null
+  reason: Cardboard contaminated with grease or food is unsuitable for paper recycling.
+  source_url: https://www.dar.nl/afval/oud-papier-en-karton/
+  verified on: '2026-11-30'
+  review_status: pending
+  supporting_source_id: https://www.afvalscheidingswijzer.nl/alle-afvalproducten/papier-en-karton/doos-voor-gebak-of-pizza
+
+- item_id: pizza_box
+  aliases: *id001
+  condition: mixed
+  bin: null
+  preparation: Separate the clean and greasy cardboard parts.
+  reason: Cardboard contaminated with grease or food is unsuitable for paper recycling, but clean cardboard can be recycled separately.
+  source_url: https://www.dar.nl/afval/oud-papier-en-karton/
+  verified on: '2026-11-30'
+  review_status: pending
+  parts:
+    - part: clean lid or other clean cardboard parts
+      bin: Paper and cardboard (oud papier en karton)
+    - part: greasy or food-stained cardboard parts
+      bin: Residual waste (restafval)
+  supporting_source_id: https://www.afvalscheidingswijzer.nl/alle-afvalproducten/papier-en-karton/doos-voor-gebak-of-pizza
+  source_note: Derived by applying the clean and contaminated cardboard rules separately; DAR does not explicitly describe a mixed pizza box.
+
+- item_id: battery
+  aliases:
+    - battery
+    - batteries
+    - used batteries
+    - AA battery
+    - AAA battery
+  condition: any
+  bin: Small chemical waste (klein chemisch afval, KCA) collection at a DAR recycling centre or at a participating store.
+  preparation: Keep separate from ordinary household waste. Do not throw batteries in the trash or recycling bins.
+  reason: Separate collection allows safer handling and material recovery.
+  source_url: https://www.dar.nl/afval/klein-chemisch-afval/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: led_bulb
+  verified_on: '2026-11-30'
+  review_status: pending
+- item_id: fluorescent_tube
+  aliases:
+  - fluorescent tube
+  - fluorescent light tube
+  - TL tube
+  condition: any
+  bin: Small chemical waste (klein chemisch afval, KCA) collection at a DAR recycling centre or at a participating store.
+  preparation: Keep separate from ordinary household waste.
+  reason: Fluorescent tubes require separate collection.
+  source_url: https://www.dar.nl/afval/klein-chemisch-afval/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: incandescent_bulb
+  aliases:
+  - incandescent bulb
+  - traditional filament bulb
+  - incandescent light bulb
+  condition: any
+  bin: Residual waste (restafval)
+  preparation: null
+  reason: Traditional incandescent bulbs do not belong in the packaging glass container.
+  source_url: https://www.dar.nl/afval/glas/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: armchair
+  aliases:
+  - armchair
+  - old armchair
+  - non-electric armchair
+  condition: any
+  bin: Bulky household waste (grof huishoudelijk restafval) at a DAR recycling centre
+  preparation: null
+  reason: Large non-electric furniture is listed as bulky household waste.
+  source_url: https://www.dar.nl/afval/milieustraten/afvalsoorten/
+  verified_on: '2026-11-30'
+  review_status: pending
+  supporting_source_url: https://www.dar.nl/afval/milieustraten/
+  source_note: Ordinary non-electric furniture only; ask if electric or otherwise unusual. Check current
+    access conditions before providing details.
+
+- item_id: newspaper
+  aliases:
+  - newspaper
+  - newspapers
+  condition: any
+  bin: Paper and cardboard (oud papier en karton)
+  preparation: Keep it clean and dry.
+  reason: Paper can be recycled into new paper products.
+  source_url: https://www.dar.nl/afval/oud-papier-en-karton/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: glass_jar
+  aliases:
+  - glass jar
+  - jam jar
+  - empty jam jar
+  condition: any
+  bin: Glass container (glasbak)
+  preparation: Empty it; the lid can stay on. Sort by colour where indicated.
+  reason: Packaging glass can be recycled into new glass.
+  source_url: https://www.dar.nl/afval/glas/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: banana_peel
+  aliases:
+  - banana peel
+  - banana skin
+  condition: any
+  bin: Organic waste (GFT)
+  preparation: Remove any non-organic packaging.
+  reason: Organic waste can be made into compost and green gas.
+  source_url: https://www.dar.nl/afval/gft-afval/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: used_tissue
+  aliases:
+  - used tissue
+  - dirty tissue
+  - used paper tissue
+  condition: any
+  bin: Residual waste (restafval)
+  preparation: null
+  reason: Used tissues are excluded from paper recycling.
+  source_url: https://www.dar.nl/afval/oud-papier-en-karton/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: deposit_container
+  aliases:
+  - deposit bottle
+  - deposit can
+  - statiegeld bottle
+  - statiegeld can
+  condition: any
+  bin: Deposit return point (statiegeld)
+  preparation: Empty it and keep the barcode readable and packaging in good condition.
+  reason: Returning eligible containers allows the deposit to be reclaimed.
+  source_url: https://www.statiegeldnederland.nl/consumenten/veelgestelde-vragen
+  verified_on: '2026-11-30'
+  review_status: pending
+  source_note: Only for eligible containers with Dutch deposit logo; generic bottle or can is ambiguous.
+
+- item_id: leftover_paint
+  aliases:
+  - leftover paint
+  - paint with contents
+  - paint leftovers
+  condition: any
+  bin: Small chemical waste (klein chemisch afval, KCA) collection at a DAR recycling centre or at a participating store.
+  preparation: null
+  reason: Paint is listed as small chemical waste and requires separate handling.
+  source_url: https://www.dar.nl/afval/klein-chemisch-afval/
+  verified_on: '2026-11-30'
+  review_status: pending
+  source_note: Not an empty paint can.
+
+- item_id: fluorescent_tube
+  aliases:
+  - fluorescent tube
+  - fluorescent light tube
+  - TL tube
+  condition: any
+  bin: Small chemical waste (klein chemisch afval, KCA) collection at a DAR recycling centre or at a participating store.
+  preparation: Keep separate from ordinary household waste.
+  reason: Fluorescent tubes require separate collection.
+  source_url: https://www.dar.nl/afval/klein-chemisch-afval/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: incandescent_bulb
+  aliases:
+  - incandescent bulb
+  - traditional filament bulb
+  - incandescent light bulb
+  condition: any
+  bin: Residual waste (restafval)
+  preparation: null
+  reason: Traditional incandescent bulbs do not belong in the packaging glass container.
+  source_url: https://www.dar.nl/afval/glas/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: armchair
+  aliases:
+  - armchair
+  - old armchair
+  - non-electric armchair
+  condition: any
+  bin: Bulky household waste (grof huishoudelijk restafval) at a DAR recycling centre
+  preparation: null
+  reason: Large non-electric furniture is listed as bulky household waste.
+  source_url: https://www.dar.nl/afval/milieustraten/afvalsoorten/
+  verified_on: '2026-11-30'
+  review_status: pending
+  supporting_source_url: https://www.dar.nl/afval/milieustraten/
+  source_note: Ordinary non-electric furniture only; ask if electric or otherwise unusual. Check current
+    access conditions before providing details.
+
+- item_id: newspaper
+  aliases:
+  - newspaper
+  - newspapers
+  condition: any
+  bin: Paper and cardboard (oud papier en karton)
+  preparation: Keep it clean and dry.
+  reason: Paper can be recycled into new paper products.
+  source_url: https://www.dar.nl/afval/oud-papier-en-karton/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: glass_jar
+  aliases:
+  - glass jar
+  - jam jar
+  - empty jam jar
+  condition: any
+  bin: Glass container (glasbak)
+  preparation: Empty it; the lid can stay on. Sort by colour where indicated.
+  reason: Packaging glass can be recycled into new glass.
+  source_url: https://www.dar.nl/afval/glas/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: banana_peel
+  aliases:
+  - banana peel
+  - banana skin
+  condition: any
+  bin: Organic waste (GFT)
+  preparation: Remove any non-organic packaging.
+  reason: Organic waste can be made into compost and green gas.
+  source_url: https://www.dar.nl/afval/gft-afval/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: used_tissue
+  aliases:
+  - used tissue
+  - dirty tissue
+  - used paper tissue
+  condition: any
+  bin: Residual waste (restafval)
+  preparation: null
+  reason: Used tissues are excluded from paper recycling.
+  source_url: https://www.dar.nl/afval/oud-papier-en-karton/
+  verified_on: '2026-11-30'
+  review_status: pending
+
+- item_id: deposit_container
+  aliases:
+  - deposit bottle
+  - deposit can
+  - statiegeld bottle
+  - statiegeld can
+  condition: any
+  bin: Deposit return point (statiegeld)
+  preparation: Empty it and keep the barcode readable and packaging in good condition.
+  reason: Returning eligible containers allows the deposit to be reclaimed.
+  source_url: https://www.statiegeldnederland.nl/consumenten/veelgestelde-vragen
+  verified_on: '2026-11-30'
+  review_status: pending
+  source_note: Only for eligible containers with Dutch deposit logo; generic bottle or can is ambiguous.
+
+- item_id: leftover_paint
+  aliases:
+  - leftover paint
+  - paint with contents
+  - paint leftovers
+  condition: any
+  bin: Small chemical waste (klein chemisch afval, KCA) collection at a DAR recycling centre or at a participating store.
+  preparation: null
+  reason: Paint is listed as small chemical waste and requires separate handling.
+  source_url: https://www.dar.nl/afval/klein-chemisch-afval/
+  verified_on: '2026-11-30'
+  review_status: pending
+  source_note: Not an empty paint can.

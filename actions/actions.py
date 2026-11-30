@@ -63,4 +63,5 @@ class ActionSimpleDisposal(Action):
         reply.append(rule["reason"])
 
         dispatcher.utter_message(text=" ".join(reply))
+        dispatcher.utter_message(text="Anything else to throw away? Ask away!")
         return reset_item

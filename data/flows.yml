@@ -1,6 +1,7 @@
 flows:
   greet:
     description: Greet the user when they say hello or start a conversation.
+    run_pattern_completed: false
     steps:
       - action: utter_greet
 
@@ -13,7 +14,11 @@ flows:
 
   simple_disposal:
     description: Provide simple disposal instructions for common items. This helps the user find the correct bin or disposal point for one household waste item in Nijmegen. Start this flow for disposal and recycling questions and short item-only prompts like "milk carton". Use for disposal questions, even if item name is unfamiliar.
+    run_pattern_completed: false
     steps:
       - collect: waste_item
         description: Copy complete item name from user input to waste_item slot. If user input is a short item name, copy it to waste_item slot. If user input is a longer description, extract the item name and copy it to waste_item slot.
       - action: action_simple_disposal
+
+    
+    

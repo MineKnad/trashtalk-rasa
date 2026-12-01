@@ -1,34 +1,91 @@
+
 flows:
   greet:
-    description: Greet the user when they say hello or start a conversation.
+    description: >
+      Greet the user when they say hello or start a conversation.
     steps:
       - action: utter_greet
 
   dispose_waste:
     description: >
       Provide waste disposal instructions for Nijmegen.
-      Start this flow for every new waste disposal request, including follow-up requests about another item.
-      
-      Each new item requires a new execution of this flow, even if a previous disposal request was completed.
 
-      Examples:
+      Start this flow for every new waste disposal request, including follow-up requests about another item.
+
+      A bare item name is a complete disposal request, including after a greeting, a fallback, or an
+      invitation to ask about another item.
+
+      Each new item requires a new execution of this flow.
+
+      When the assistant is asking about an item's condition, continue the current flow with the condition information
+      instead of starting another disposal flow.
+
+      Examples of new disposal requests:
       - Where should I throw away a milk carton?
       - And an LED lamp?
       - What about a tissue?
       - A banana peel?
-      - How do I dispose of batteries?
+      - tissue
+      - empty milk carton
+      - pizza box
 
     steps:
+      - set_slots:
+          - pending_condition_item: null
+          - condition_question: null
+
       - collect: waste_item
         description: >
-          Give disposal advice for one household waste item in Nijmegen.
-          Start this flow when the user asks where an item goes, sends just
-          an item name, or mentions another item after a previous answer.
-          A bare item name is a complete disposal request, including after
-          a greeting, a fallback, or an invitation to ask about another item.
-          Examples: "tissue", "old tissue", "milk carton", "And a banana peel?",
-          and "I also have an empty perfume bottle".
+          The name of the single waste item that the user wants to dispose of.
+
+          Copy the item name directly from the user's message. Preserve relevant material, type and item details.
+          Do not invent, translate or replace the item name.
+
+          For pizza boxes, store the item name separately from its condition.
+
+          Do not include disposal instructions.
+
+          Examples:
+          "tissue" means tissue.
+          "empty milk carton" means empty milk carton.
+          "a greasy pizza box" means pizza box.
+          "a clean pizza box" means pizza box.
+
       - action: action_lookup_waste
-        #description: 
-        #  Look up the waste item in the knowledge base and provide the user with the correct disposal instructions, 
-        #  including the appropriate bin, preparation steps, and any relevant notes or warnings.
+        next:
+          - if: slots.condition_question is not null
+            then: clarify_condition
+          - else: reset_disposal_context
+
+      - id: clarify_condition
+        collect: waste_condition
+        description: >
+          The condition of the pizza box or cardboard.
+
+          clean: Completely clean and dry cardboard.
+          greasy: Grease or food contamination without
+          clearly separable clean parts.
+          mixed: Separate clean and greasy or food-stained
+          cardboard parts.
+          unknown: The user cannot determine the condition.
+
+          Only extract a condition explicitly described by the user. Never guess a condition.
+
+          If the user already describes the condition in their initial disposal request, extract it then.
+
+          Leave the slot unset if no condition information has been provided.
+
+          Examples:
+          "It is completely clean and dry" means clean.
+          "The whole box is greasy" means greasy.
+          "The lid is clean but the bottom is greasy" means mixed.
+          "I don't know" means unknown.
+
+      - action: action_resolve_waste_condition
+
+      - id: reset_disposal_context
+        set_slots:
+          - waste_condition: null
+          - condition_question: null
+          - pending_condition_item: null
+        next: END

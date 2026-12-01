@@ -5,9 +5,28 @@ slots:
     type: text
     mappings:
       - type: from_llm
+  waste_condition:
+    type: categorical
+    values:
+      - clean
+      - greasy
+      - mixed
+      - unknown
+    mappings:
+      - type: from_llm
 
+  condition_question:
+    type: text
+    mappings:
+      - type: controlled
+
+  pending_condition_item:
+    type: text
+    mappings:
+      - type: controlled
 actions:
   - action_lookup_waste
+  - action_resolve_waste_condition
 
 responses:
   utter_greet:
@@ -24,3 +43,6 @@ responses:
 
   utter_can_do_something_else:
     - text: "Is there another waste item I can help you with?"
+
+  utter_ask_waste_condition:
+    - text: "{condition_question}"

@@ -20,6 +20,12 @@ flows:
       When the assistant is asking about an item's condition, continue the current flow with the condition information
       instead of starting another disposal flow.
 
+      When the assistant is asking about an item's type, continue the current flow with the requested type
+      instead of starting another disposal flow.
+
+      Questions containing an incorrect disposal suggestion are still disposal requests. Collect the waste item,
+      not the suggested bin.
+
       Examples of new disposal requests:
       - Where should I throw away a milk carton?
       - And an LED lamp?
@@ -28,11 +34,16 @@ flows:
       - tissue
       - empty milk carton
       - pizza box
+      - Can I throw used batteries in the residual waste bin?
+      - Where does a light bulb go?
+      - How do I dispose of leftover paint?
 
     steps:
       - set_slots:
           - pending_condition_item: null
           - condition_question: null
+          - pending_type_item: null
+          - type_question: null
 
       - collect: waste_item
         description: >
@@ -55,6 +66,8 @@ flows:
         next:
           - if: slots.condition_question is not null
             then: clarify_condition
+          - if: slots.type_question is not null
+            then: clarify_type
           - else: reset_disposal_context
 
       - id: clarify_condition
@@ -81,11 +94,42 @@ flows:
           "The lid is clean but the bottom is greasy" means mixed.
           "I don't know" means unknown.
 
+
       - action: action_resolve_waste_condition
+        next: reset_disposal_context
+
+      - id: clarify_type
+        collect: waste_type
+        description: >
+          The specific type of the previously identified waste item.
+
+          Copy the explicitly stated type directly from the user's message. Do not invent, translate or guess a type.
+
+          For lamps, distinguish between LED lamps, energy-saving lamps, fluorescent tubes
+          and traditional incandescent bulbs.
+
+          Never select a type that the user has ruled out.
+
+          If the user explicitly does not know the type, set the value to unknown.
+
+          Examples:
+          "It is an LED" means LED.
+          "An LED bulb" means LED bulb.
+          "An energy-saving lamp" means energy-saving lamp.
+          "A fluorescent tube" means fluorescent tube.
+          "A traditional incandescent bulb" means incandescent bulb.
+          "I don't know" means unknown.
+
+      - action: action_resolve_waste_type
+        next: reset_disposal_context
 
       - id: reset_disposal_context
         set_slots:
           - waste_condition: null
           - condition_question: null
           - pending_condition_item: null
+          - waste_type: null
+          - type_question: null
+          - pending_type_item: null
         next: END
+

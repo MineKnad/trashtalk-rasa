@@ -46,24 +46,13 @@ rules:
 - item_id: milk_carton
   aliases:
     - milk carton
-    - milk box
-    - milk cartons
-    - empty milk carton
-    - empty milk cartons
-    - empty milk box
     - drink carton
-    - drink cartons
     - juice carton
-    - juice cartons
-    - empty juice carton
-    - empty juice cartons
     - beverage carton
-    - empty drink carton
-    - empty drink cartons
   condition: any
-  bin: Plastic+ (PMD = plastic, metal, drink cartons)
+  bin: Plastic+ (PMD)
   preparation: Empty it and flatten it. Rinsing is not necessary.
-  reason: Drink cartons are collected with the household plastic and metal packaging, so their materials can be recycled.
+  reason: Drink cartons are collected with the household plastic and metal packaging.
   source_url: https://www.dar.nl/afval/plastic-blik-en-pak/
   verified_on: '2026-11-30'
   review_status: pending
@@ -200,18 +189,10 @@ rules:
   aliases:
   - newspaper
   - newspapers
-  - old newspaper
-  - old newspapers
-  - magazine
-  - magazines
-  - old magazine
-  - old magazines
-  - leaflet
-  - leaflets
   condition: any
   bin: Paper and cardboard (oud papier en karton)
   preparation: Keep it clean and dry.
-  reason: Paper can be recycled into new paper products, but only if it's clean.
+  reason: Paper can be recycled into new paper products.
   source_url: https://www.dar.nl/afval/oud-papier-en-karton/
   verified_on: '2026-11-30'
   review_status: pending
@@ -221,9 +202,6 @@ rules:
   - glass jar
   - jam jar
   - empty jam jar
-  - empty glass jar
-  - empty jam jars
-  - empty glass jars
   condition: any
   bin: Glass container (glasbak)
   preparation: Empty it; the lid can stay on. Sort by colour where indicated.
@@ -236,8 +214,6 @@ rules:
   aliases:
   - banana peel
   - banana skin
-  - banana peels
-  - banana skins
   condition: any
   bin: Organic waste (GFT)
   preparation: Remove any non-organic packaging.
@@ -248,20 +224,15 @@ rules:
 
 - item_id: used_tissue
   aliases:
-  - used tissue
-  - used tissues
-  - dirty tissue
-  - used paper tissue
-  - used paper tissues
-  - dirty paper tissue
-  - dirty paper tissues
   - tissue
   - tissues
   - paper tissue
   - paper tissues
+  - used tissue
+  - used tissues
+  - dirty tissue
+  - used paper tissue
   - paper handkerchief
-  - paper handkerchiefs
-
   condition: any
   bin: Residual waste (restafval)
   preparation: null
@@ -276,10 +247,6 @@ rules:
   - deposit can
   - statiegeld bottle
   - statiegeld can
-  - bottle with deposit
-  - can with deposit
-  - bottle with statiegeld
-  - can with statiegeld
   condition: any
   bin: Deposit return point (statiegeld)
   preparation: Empty it, keep the barcode readable and do not crush it. Leave the cap on bottles if possible.  
@@ -292,7 +259,6 @@ rules:
 - item_id: leftover_paint
   aliases:
   - leftover paint
-  - paint bucket
   - paint with contents
   - paint leftovers
   condition: any
@@ -304,152 +270,3 @@ rules:
   review_status: pending
   source_note: Not an empty paint can.
   supporting_source_url: https://www.milieucentraal.nl/huis-en-tuin/klussen/schilderen-van-hout-muren-en-plafonds/
-
-- item_id: envelope
-  aliases:
-  - envelope
-  - letter envelope
-  - paper envelope
-  - envelopes
-  - letter envelopes
-  - paper envelopes
-  - window envelope
-  - window envelopes
-  - envelope with window
-  - envelopes with window
-  - envelope with plastic window
-  - envelope with a window
-  condition: any
-  bin: Paper and cardboard (oud papier en karton)
-  preparation: Keep it clean and dry. If there is a plastic window, it can stay in the envelope.
-  reason: Paper can be recycled into new paper products, but only if it's clean.
-  source_url: https://www.dar.nl/afval/oud-papier-en-karton/
-  verified_on: '2026-11-30'
-  review_status: pending
-
-- item_id: perfume_bottle
-  aliases:
-  - perfume bottle
-  - perfume container
-  - perfume spray bottle
-  - old perfume bottle
-  - old perfume container
-  - old perfume spray bottle
-  - empty perfume bottle
-  - empty perfume container
-  - empty perfume spray bottle
-  - glass perfume bottle
-  - glass perfume container
-  - glass perfume spray bottle
-  - old glass perfume bottle
-  - old glass perfume container
-  - old glass perfume spray bottle
-  - empty glass perfume bottle
-  - empty glass perfume container
-  - empty glass perfume spray bottle
-  condition: any
-  bin: Glass container (glasbak)
-  preparation: "Empty the bottle. The cap can stay on."
-  reason: You can keep the lid/cap on. Glass packaging can be recycled 100% into new glass.
-  source_url: https://www.dar.nl/afval/glas/
-  verified_on: '2026-11-30'
-  review_status: pending
-
-- item_id: apple
-  aliases:
-  - apple
-  - apples
-  - apple core
-  - apple cores
-  - rotten apple
-  - rotten apples
-  - apple peel
-  - apple peels
-  - apple skin
-  - apple skins
-  - old apple
-  - old apples
-  condition: any
-  bin: Organic waste (GFT)
-  preparation: Remove any non-organic packaging.
-  reason: Organic waste can be made into compost and green gas.
-  source_url: https://www.dar.nl/afval/gft-afval/
-  verified_on: '2026-11-30'
-  review_status: pending
-
-- item_id: yogurt_container
-  aliases:
-  - yogurt container
-  - yogurt cup
-  - yogurt tub
-  - yogurt pot
-  - empty yogurt container
-  - empty yogurt cup
-  - empty yogurt tub
-  - empty yogurt pot
-  - yogurt carton
-  condition: any
-  bin: Plastic+ (PMD = plastic, metal, drink cartons)
-  preparation: Empty it and flatten it. Rinsing is not necessary.
-  reason: Yogurt containers are collected with the household plastic and metal packaging, so their materials can be recycled.
-  source_url: https://www.dar.nl/afval/plastic-blik-en-pak/
-  verified_on: '2026-11-30'
-  review_status: pending
-
-- item_id: baking_paper
-  aliases:
-  - baking paper
-  - parchment paper
-  - greaseproof paper
-  - baking parchment
-  - baking papers
-  - parchment papers
-  - greaseproof papers
-  - baking parchments
-  - used baking paper
-  - used parchment paper
-  - used greaseproof paper
-  - used baking parchment
-  - used baking papers
-  - used parchment papers
-  - used greaseproof papers
-  - used baking parchments
-  condition: any
-  bin: Residual waste (restafval)
-  preparation: null
-  reason: Baking paper is not suitable for recycling due to its coating.
-  source_url: https://www.dar.nl/afval/oud-papier-en-karton/
-  verified_on: '2026-11-30'
-  review_status: pending
-
-- item_id: aluminum_foil
-  aliases:
-  - aluminum foil
-  - tin foil
-  - foil
-  - aluminum foils
-  - tin foils
-  - foils
-  condition: any
-  bin: Plastic+ (PMD = plastic, metal, drink cartons)
-  preparation: null
-  reason: Small household plastics, cans, and beverage cartons can all be placed together in the same container.
-  source_url: https://www.dar.nl/afval/plastic-blik-en-pak/
-  verified_on: '2026-11-30'
-  review_status: pending
-
-- item_id: eggshells
-  aliases:
-  - eggshell
-  - eggshells
-  - egg shell
-  - egg shells
-  condition: any
-  bin: Organic waste (GFT)
-  preparation: Remove any non-organic packaging.
-  reason: Organic waste can be made into compost and green gas.
-  source_url: https://www.dar.nl/afval/gft-afval/
-  verified_on: '2026-11-30'
-  review_status: pending
-
-

@@ -20,7 +20,14 @@ flows:
 
     steps:
       - collect: waste_item
-        description: Copy complete phrase naming one waste item from the users latest message. Ommmit any leading article such as 'a', 'an' or 'the'. Preserve material, condition and plurals. For example, for 'Where Where do empty milk cartons go?", copy "empty milk cartons". For "I also have an empty perfume bottle", copy "empty perfume bottle". Preserve unfamiliar item names as written and do not correct their spelling.'
+        description: >
+          Give disposal advice for one household waste item in Nijmegen.
+          Start this flow when the user asks where an item goes, sends just
+          an item name, or mentions another item after a previous answer.
+          A bare item name is a complete disposal request, including after
+          a greeting, a fallback, or an invitation to ask about another item.
+          Examples: "tissue", "old tissue", "milk carton", "And a banana peel?",
+          and "I also have an empty perfume bottle".
       - action: action_lookup_waste
         #description: 
         #  Look up the waste item in the knowledge base and provide the user with the correct disposal instructions, 

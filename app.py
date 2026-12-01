@@ -5,6 +5,9 @@ import logging
 from flask import Flask, send_from_directory, request, jsonify
 from flask_cors import CORS
 from requests.exceptions import RequestException, Timeout, ConnectionError
+from actions.waste_lookup import format_lookup_result, lookup_disposal
+from actions.waste_models import WasteRule
+from actions.waste_repository import KnowledgeBaseError, load_knowledge
 
 # Setup logging
 logging.basicConfig(level=logging.INFO,
@@ -59,8 +62,29 @@ def send_message():
     try:
         response = requests.post(rasa_url, json=payload, timeout=30)
         response.raise_for_status()
+        messages = response.json()
+
+        if not messages and isinstance(message, str):
+            try:
+                knowledge = load_knowledge()
+                result = lookup_disposal(
+                    message.strip(" .,!?"), knowledge
+                )
+            except KnowledgeBaseError:
+                logger.exception("Could not load waste rules for fallback lookup")
+            else:
+                if isinstance(result, WasteRule):
+                    messages = [
+                        {"text": format_lookup_result(result, knowledge.fallback)},
+                        {"text": "Anything else to throw away? Ask away!"},
+                    ]
+
+        return jsonify(process_rasa_response(messages, context))
+        # old code, that led to problems with single item user messages
+        """
         data = response.json()
         return jsonify(process_rasa_response(data, context))
+        """
     except RequestException as e:
         error_message = f"Error communicating with Rasa server: {str(e)}"
         logger.error(error_message)

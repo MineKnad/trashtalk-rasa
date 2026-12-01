@@ -21,9 +21,13 @@ flows:
     steps:
       - collect: waste_item
         description: >
-          The name of the single waste item that the user wants to dispose of. Extract only the item name while preserving relevant material
-          and type information. Do not include disposal instructions in the slot value.
-
+          Give disposal advice for one household waste item in Nijmegen.
+          Start this flow when the user asks where an item goes, sends just
+          an item name, or mentions another item after a previous answer.
+          A bare item name is a complete disposal request, including after
+          a greeting, a fallback, or an invitation to ask about another item.
+          Examples: "tissue", "old tissue", "milk carton", "And a banana peel?",
+          and "I also have an empty perfume bottle".
       - action: action_lookup_waste
         #description: 
         #  Look up the waste item in the knowledge base and provide the user with the correct disposal instructions, 

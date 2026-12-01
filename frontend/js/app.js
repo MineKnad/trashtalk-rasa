@@ -1,625 +1,404 @@
-// Global voice-related variables and functions
-let recognition = null;
-let isListening = false;
-let synth = window.speechSynthesis;
-let isSpeaking = false;
-
-/**
- * Toggle speech recognition
- */
-function toggleSpeechRecognition() {
-    if (isListening) {
-        recognition.stop();
-    } else {
-        // Clear any existing text
-        document.querySelector('.chat-input textarea').value = '';
-        recognition.start();
-    }
-}
-
-speakTextQueue = [];
-
-/**
- * Speak text using text-to-speech
- * @param {string} text - Text to be spoken
- */
-function speakText(text) {
-    if (isSpeaking) {
-        speakTextQueue.push(text);
-        return;
-    }
-
-    // Cancel any ongoing speech
-    synth.cancel();
-    
-    // Get checkbox state directly from DOM
-    const autoReadCheckbox = document.getElementById('autoReadResponses');
-    
-    // Only continue if auto-read is enabled
-    if (!autoReadCheckbox || !autoReadCheckbox.checked) return;
-
-    isSpeaking = true;
-    
-    // Clean text of HTML tags
-    const cleanText = text.replace(/<[^>]*>?/gm, '');
-    
-    // Create a new utterance
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    
-    // Try to get a more natural voice
-    let voices = synth.getVoices();
-    let preferredVoice = voices.find(voice => 
-        voice.name.includes('Samantha') || 
-        voice.name.includes('Google') || 
-        voice.name.includes('Natural') ||
-        (voice.name.includes('US') && voice.name.includes('Female'))
-    );
-    
-    if (preferredVoice) {
-        utterance.voice = preferredVoice;
-    }
-    
-    utterance.lang = 'en-US';
-    utterance.rate = 0.9; // Slightly slower rate for more natural sound
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
-    
-    utterance.onstart = () => {
-        console.log('Speaking with voice:', utterance.voice ? utterance.voice.name : 'Default voice');
-    };
-    
-    utterance.onend = () => {
-        isSpeaking = false;
-
-        if (speakTextQueue.length > 0) {
-            const nextText = speakTextQueue.shift();
-            speakText(nextText);
-        }
-    };
-    
-    utterance.onerror = (event) => {
-        console.error('Speech synthesis error', event);
-        isSpeaking = false;
-    };
-    
-    // Speak the text
-    synth.speak(utterance);
-}
-
-// Make the functions available globally
-window.toggleSpeechRecognition = toggleSpeechRecognition;
-window.speakText = speakText;
-
-document.addEventListener('DOMContentLoaded', () => {
-    // Check if required dependencies are loaded
-    if (!window.DB) {
-        console.error('DB not initialized. Please check db.js is loaded correctly.');
-        alert('Application failed to initialize database. Please refresh the page or contact support.');
-        return;
-    }
-
-    // DOM Elements
-    const chatMessages = document.querySelector('.chat-messages');
-    const chatInput = document.querySelector('.chat-input textarea');
-    const sendButton = document.querySelector('.send-button');
-    const micButton = document.querySelector('.mic-button');
-    const voiceIndicator = document.querySelector('.voice-indicator');
-    const voiceControls = document.querySelector('.voice-controls');
-    const clearButton = document.querySelector('.btn-clear');
-
-    // State
-    let isTyping = false;
+﻿document.addEventListener('DOMContentLoaded', () => {
+    'use strict';
+    const $ = selector => document.querySelector(selector);
+    const messages = $('.chat-messages');
+    const input = $('#message-input');
+    const form = $('#message-form');
+    const sendButton = $('.send-button');
+    const micButton = $('.mic-button');
+    const welcome = $('#welcome-screen');
+    const scrollArea = $('#conversation-scroll');
+    const typing = $('#typing-indicator');
+    const errorBox = $('#message-error');
+    const announcer = $('#chat-announcements');
+    const autoRead = $('#autoReadResponses');
+    const stopReading = $('#stop-speaking');
+    const voiceStatus = $('#voice-status');
+    const clearDialog = $('#clear-dialog');
+    const synth = window.speechSynthesis;
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let conversationContext = {};
+    let busy = false;
+    let loadingHistory = true;
+    let clearing = false;
+    let generation = 0;
+    let storageQueue = Promise.resolve();
+    let recognition = null;
+    let listening = false;
+    let speechActive = false;
+    let speechGeneration = 0;
+    let dictationBase = '';
+    let voiceError = false;
+    let announcementId = 0;
+    autoRead.checked = false; // Also override browser-restored form state.
 
-    // Initialize
-    chatInput.focus();
-    scrollToBottom();
-    initChatbot();
+    function announce(text) {
+        const id = ++announcementId;
+        announcer.textContent = '';
+        requestAnimationFrame(() => { if (id === announcementId) announcer.textContent = text; });
+    }
 
-    // Event Listeners
-    chatInput.addEventListener('input', autoResizeTextarea);
-    chatInput.addEventListener('keydown', handleInputKeydown);
-    sendButton.addEventListener('click', sendMessage);
-    clearButton.addEventListener('click', clearChat);
+    function showError(text) {
+        errorBox.textContent = text;
+        errorBox.hidden = !text;
+    }
 
-    // Initialize the voices as soon as possible
-    function initVoices() {
-        return new Promise((resolve) => {
-            if (synth.getVoices().length > 0) {
-                resolve(synth.getVoices());
-                return;
-            }
-            
-            synth.onvoiceschanged = () => {
-                resolve(synth.getVoices());
-            };
+    function resizeInput() {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 144) + 'px';
+        updateControls();
+    }
+
+    function updateControls() {
+        const locked = busy || loadingHistory || clearing;
+        sendButton.disabled = locked || listening || !input.value.trim();
+        input.readOnly = busy || clearing;
+        micButton.disabled = locked || speechActive || !Recognition;
+        document.querySelectorAll('.example-card, .message-buttons button').forEach(button => { button.disabled = locked || listening; });
+        sendButton.firstChild.textContent = busy ? 'Sending…' : 'Send';
+        form.setAttribute('aria-busy', String(busy));
+        welcome.hidden = messages.childElementCount > 0;
+    }
+
+    function scrollToLatest() { scrollArea.scrollTop = scrollArea.scrollHeight; }
+
+    // Keep the existing DB schema and context contract; serialize saves against clearing.
+    function store(operation) {
+        storageQueue = storageQueue.then(operation).catch(() => {
+            showError('This browser could not save the chat history. You can still chat here.');
         });
+        return storageQueue;
     }
-    
-    // Initialize voices
-    initVoices().then(voices => {
-        console.log('Available voices:', voices.map(v => v.name).join(', '));
-    });
-    
-    // Initialize speech recognition if supported
-    if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.interimResults = true;
-        recognition.lang = 'en-US';
 
-        recognition.onstart = () => {
-            isListening = true;
-            micButton.classList.add('listening');
-            voiceIndicator.style.display = 'block';
-        };
+    function saveMessage(sender, text, timestamp) {
+        if (!window.DB) return;
+        const context = { ...conversationContext };
+        store(() => window.DB.saveConversation({ sender, message: text, context, timestamp: timestamp.toISOString() }));
+    }
 
-        recognition.onresult = (event) => {
-            const transcript = Array.from(event.results)
-                .map(result => result[0])
-                .map(result => result.transcript)
-                .join('');
-            
-            chatInput.value = transcript;
-            autoResizeTextarea();
-        };
-
-        recognition.onend = () => {
-            isListening = false;
-            micButton.classList.remove('listening');
-            voiceIndicator.style.display = 'none';
-            
-            // If we have content, send after a short delay to allow user to see what was recognized
-            if (chatInput.value.trim()) {
-                setTimeout(() => {
-                    sendMessage();
-                }, 1000);
+    function renderText(element, value) {
+        const text = String(value);
+        let position = 0;
+        for (const match of text.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+            const urlText = match[0].replace(/[.,!?;:)\]}]+$/, '');
+            element.append(document.createTextNode(text.slice(position, match.index)));
+            try {
+                const url = new URL(urlText);
+                if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Unsupported link');
+                const link = document.createElement('a');
+                link.href = url.href;
+                link.textContent = urlText;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.setAttribute('aria-label', urlText + ' (opens in a new tab)');
+                element.append(link);
+                element.append(document.createTextNode(match[0].slice(urlText.length)));
+            } catch (_) {
+                element.append(document.createTextNode(match[0]));
             }
-        };
-
-        recognition.onerror = (event) => {
-            console.error('Speech recognition error', event.error);
-            isListening = false;
-            micButton.classList.remove('listening');
-            voiceIndicator.style.display = 'none';
-        };
-
-        // Add event listener for the mic button
-        micButton.addEventListener('click', toggleSpeechRecognition);
-        
-        // Show voice controls since speech is supported
-        if (voiceIndicator) {
-            voiceIndicator.style.display = 'flex';
-            console.log('Voice controls should be visible');
+            position = match.index + match[0].length;
         }
-    } else {
-        // Hide mic button if speech recognition is not supported
-        if (micButton) micButton.style.display = 'none';
-        if (voiceIndicator) voiceIndicator.style.display = 'none';
-        console.warn('Speech recognition not supported in this browser');
+        element.append(document.createTextNode(text.slice(position)));
     }
 
-    /**
-     * Initialize Chatbot and its services
-     */
-    async function initChatbot() {
-        try {
-            console.log('Initializing Chatbot...');
-            // Load previous conversations for context
-            const conversations = await loadRecentConversations();
-            conversations.forEach((conversation) => {
-                addMessageToChat(conversation.sender, conversation.message, Date.parse(conversation.timestamp), false);
-            })
-
-            console.log('Chatbot initialization complete');
-        } catch (error) {
-            console.error('Error initializing Chatbot:', error);
+    function addMessage(sender, text, timestamp = new Date(), buttons = []) {
+        const row = document.createElement('article');
+        row.className = 'message ' + (sender === 'user' ? 'user-message' : 'bot-message');
+        if (sender !== 'user') {
+            const avatar = document.createElement('span');
+            avatar.className = 'message-avatar';
+            avatar.setAttribute('aria-hidden', 'true');
+            avatar.append($('.brand-mark .icon').cloneNode(true));
+            row.append(avatar);
         }
-    }
-
-    /**
-     * Load recent conversations from the database
-     */
-    async function loadRecentConversations() {
-        try {
-            const conversations = (await window.DB.getConversations())
-                .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-
-            // Only load the last 10 conversations if there are any
-            if (conversations && conversations.length > 0) {
-                const recentConversations = conversations.slice(-10);
-
-                // Update context with historical data
-                conversationContext.history = recentConversations;
-                console.log('Loaded conversation history for context:', conversationContext);
+        const content = document.createElement('div');
+        content.className = 'message-content';
+        const meta = document.createElement('div');
+        meta.className = 'message-meta';
+        const name = document.createElement('strong');
+        name.textContent = sender === 'user' ? 'You' : 'TrashTalk';
+        const time = document.createElement('time');
+        const date = new Date(timestamp);
+        if (!Number.isNaN(date.getTime())) {
+            time.dateTime = date.toISOString();
+            time.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            time.title = date.toLocaleString();
+        }
+        meta.append(name, time);
+        const body = document.createElement('div');
+        body.className = 'message-text';
+        renderText(body, text);
+        content.append(meta, body);
+        if (Array.isArray(buttons) && buttons.length) {
+            const choices = document.createElement('div');
+            choices.className = 'message-buttons';
+            for (const choice of buttons) {
+                if (typeof choice.title !== 'string' || typeof choice.payload !== 'string') continue;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = choice.title;
+                button.addEventListener('click', () => submitSuggestion(choice.payload));
+                choices.append(button);
             }
+            content.append(choices);
+        }
+        row.append(content);
+        messages.append(row);
+        welcome.hidden = true;
+        return row;
+    }
 
-            return conversations;
+    async function sendMessage(event) {
+        if (event) event.preventDefault();
+        const draft = input.value;
+        const message = draft.trim();
+        if (!message || busy || loadingHistory || clearing || listening) return;
+        busy = true; // Lock synchronously before any promise or UI callback.
+        const requestGeneration = generation;
+        stopSpeech();
+        showError('');
+        const sentAt = new Date();
+        const pending = addMessage('user', message, sentAt);
+        pending.classList.add('pending');
+        typing.hidden = false;
+        $('#typing-label').textContent = 'TrashTalk is thinking…';
+        announce('Message sent. TrashTalk is thinking.');
+        updateControls();
+        scrollToLatest();
+        try {
+            const response = await window.rasaAPI.sendMessage(message, conversationContext);
+            if (requestGeneration !== generation) return;
+            const replies = Array.isArray(response) ? response : response.messages;
+            const readable = replies.filter(reply => reply && typeof reply.text === 'string' && reply.text.trim());
+            if (!readable.length) throw new Error('No readable reply.');
+            if (response.context && typeof response.context === 'object') {
+                conversationContext = { ...conversationContext, ...response.context };
+            }
+            pending.classList.remove('pending');
+            saveMessage('user', message, sentAt);
+            if (input.value === draft) input.value = '';
+            for (const reply of readable) {
+                const timestamp = new Date();
+                addMessage('bot', reply.text, timestamp, reply.buttons);
+                saveMessage('bot', reply.text, timestamp);
+            }
+            // Existing action hook remains deliberately separate from disposal/session logic.
+            if (Array.isArray(response.actions)) response.actions.forEach(executeAction);
+            const spokenText = readable.map(reply => reply.text).join('\n\n');
+            announce('TrashTalk: ' + spokenText);
+            speakText(spokenText);
         } catch (error) {
-            console.error('Error loading conversations:', error);
+            if (requestGeneration !== generation) return;
+            pending.remove(); // The draft stays intact; retry won't duplicate the user bubble.
+            showError(error.name === 'AbortError'
+                ? 'That took longer than expected. Your message is still below. Please try sending it again.'
+                : 'We couldn’t get a reply. Your message is still below. Check your connection, then try sending it again.');
+        } finally {
+            busy = false;
+            typing.hidden = true;
+            resizeInput();
+            // A cleared request is allowed to settle before another POST can begin.
+            if (requestGeneration === generation) {
+                if (!clearDialog.open) input.focus({ preventScroll: true });
+                scrollToLatest();
+            } else {
+                announce('Ready for your next question.');
+            }
         }
     }
 
-    /**
-     * Auto-resize textarea as user types
-     */
-    function autoResizeTextarea() {
-        chatInput.style.height = 'auto';
-        chatInput.style.height = chatInput.scrollHeight + 'px';
+    function executeAction(action) {
+        // Preserve the existing hook. No disposal actions or session identity are changed here.
+        if (action && action.name) console.debug('Unhandled frontend action:', action.name);
     }
 
-    /**
-     * Handle keydown in the textarea (e.g., Enter to send)
-     */
-    function handleInputKeydown(e) {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            sendMessage();
-        }
-    }
-
-    /**
-     * Send user message and get bot response
-     */
-    function sendMessage() {
-        const message = chatInput.value.trim();
-        if (!message) return;
-
-        // Current timestamp
-        const timestamp = new Date();
-
-        // Add user message to chat
-        addMessageToChat('user', message, timestamp);
-
-        // Save user message to database
-        window.DB.saveConversation({
-            sender: 'user',
-            message: message,
-            context: conversationContext,
-            timestamp: timestamp.toISOString() // Explicit timestamp
-        });
-
-        // Clear input
-        chatInput.value = '';
-        chatInput.style.height = 'auto';
-
-        // Show typing indicator
-        showTypingIndicator();
-
-        // Send message to Python backend and get response
-        fetch('/api/send_message', { 
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ message: message, context: conversationContext })
-        })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`Server responded with ${response.status}: ${response.statusText}`);
-                }
-                return response.json();
-            })
-            .then(data => {
-                console.log("Response from Rasa:", data); // Debug: log the response
-                const responseTimestamp = new Date();
-                hideTypingIndicator();
-
-                // Check if data is in the expected format
-                if (data.fallback_response) {
-                    // Handle fallback response (error case)
-                    addMessageToChat('bot', data.fallback_response[0].text, responseTimestamp);
-                    return;
-                }
-
-                // Process Rasa response
-                handleRasaResponse(data, responseTimestamp);
-            })
-            .catch(error => {
-                const errorTimestamp = new Date();
-                console.error('Error getting response from Rasa:', error);
-                hideTypingIndicator();
-                addMessageToChat('bot', 'Sorry, I encountered a network error. Please try again later.', errorTimestamp);
-            });
-    }
-
-    /**
-     * Handle Rasa response and perform actions based on it
-     * @param {Object} response - Response from Rasa backend
-     * @param {Date} timestamp - Timestamp when response was received
-     */
-    function handleRasaResponse(response, timestamp) {
-        console.log("Processing response:", response);
-        
-        // Check if response is an array (direct messages)
-        if (Array.isArray(response)) {
-            response.forEach(message => {
-                if (message.text) {
-                    addMessageToChat('bot', message.text, timestamp);
-
-                    // Save bot response to database
-                    window.DB.saveConversation({
-                        sender: 'bot',
-                        message: message.text,
-                        context: conversationContext,
-                        timestamp: timestamp.toISOString()
-                    });
-                }
-            });
+    function submitSuggestion(text) {
+        if (busy || loadingHistory || clearing || listening) return;
+        // A suggestion must never overwrite a participant's unfinished draft.
+        if (input.value.trim()) {
+            input.focus();
+            announce('Your draft is still in the text field. Send or clear it before choosing an example.');
             return;
         }
-        
-        // Handle messages
-        if (response.messages && response.messages.length > 0) {
-            response.messages.forEach(message => {
-                if (message.text) {
-                    addMessageToChat('bot', message.text, timestamp);
-
-                    // Save bot response to database
-                    window.DB.saveConversation({
-                        sender: 'bot',
-                        message: message.text,
-                        context: response.context || conversationContext,
-                        timestamp: timestamp.toISOString()
-                    });
-                }
-            });
-        }
-
-        // Process actions from Rasa
-        if (response.actions && response.actions.length > 0) {
-            response.actions.forEach(action => {
-                executeAction(action, response.context);
-            });
-        }
-
-        // Update conversation context
-        if (response.context) {
-            conversationContext = {
-                ...conversationContext,
-                ...response.context
-            };
-        }
-        
-        // If no response was processed, show a fallback message
-        if ((!response.messages || response.messages.length === 0) && 
-            (!response.actions || response.actions.length === 0)) {
-            addMessageToChat('bot', "I'm processing your request. Please give me a moment.", timestamp);
-        }
+        input.value = text;
+        resizeInput();
+        sendMessage();
     }
 
-    /**
-     * Execute actions received from Rasa
-     * @param {Object} action - Action to execute
-     * @param {Object} context - Context for the action
-     */
-    function executeAction(action, context) {
-        switch (action.name) {
-            default:
-                console.log('Unknown action:', action.name);
-        }
+    async function clearChat() {
+        generation++;
+        announcementId++;
+        clearing = true;
+        stopDictation();
+        stopSpeech();
+        messages.replaceChildren();
+        conversationContext = {};
+        showError('');
+        announcer.textContent = '';
+        if (busy) $('#typing-label').textContent = 'Finishing the previous request…';
+        updateControls();
+        if (window.DB) await store(() => window.DB.db.conversations.clear());
+        clearing = false;
+        updateControls();
+        input.focus({ preventScroll: true });
+        announce(busy ? 'Chat cleared. Waiting for the previous request to finish.' : 'Chat cleared. Ready for a new question.');
     }
 
-    /**
-     * Format timestamp to human-readable string
-     * @param {Date} timestamp - The timestamp to format
-     * @returns {string} - Formatted timestamp string
-     */
-    function formatTimestamp(timestamp) {
-        // If it's not a Date object, try to convert it
-        if (!(timestamp instanceof Date)) {
-            timestamp = new Date(timestamp);
-        }
+    function updateConnection(connected) {
+        $('#connection-status').dataset.state = connected === true ? 'online' : connected === false ? 'offline' : 'checking';
+        $('#connection-label').textContent = connected === true ? 'Ready to chat' : connected === false ? 'Connection unavailable' : 'Checking connection…';
+        $('#connection-notice').hidden = connected !== false;
+    }
 
-        // Check if timestamp is today
-        const now = new Date();
-        const isToday = timestamp.toDateString() === now.toDateString();
+    function stopSpeech() {
+        speechGeneration++;
+        speechActive = false;
+        if (synth) synth.cancel();
+        stopReading.hidden = true;
+        updateControls();
+    }
 
-        // Format options
-        const timeOptions = { hour: '2-digit', minute: '2-digit' };
-        const dateTimeOptions = {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
+    function speakText(text) {
+        if (!autoRead.checked || !synth || listening) return;
+        stopSpeech();
+        const token = speechGeneration;
+        const utterance = new SpeechSynthesisUtterance(String(text));
+        utterance.lang = 'en-GB';
+        utterance.rate = 1;
+        speechActive = true; // Block the mic before the utterance's onstart callback.
+        stopReading.hidden = false;
+        voiceStatus.textContent = 'Reading the reply. The microphone is off.';
+        updateControls();
+        const finish = () => {
+            if (token !== speechGeneration) return;
+            speechActive = false;
+            stopReading.hidden = true;
+            voiceStatus.textContent = 'Reading finished. The microphone is off.';
+            updateControls();
         };
-
-        // If it's today, just show the time, otherwise show date and time
-        return timestamp.toLocaleString(undefined, isToday ? timeOptions : dateTimeOptions);
+        utterance.onend = finish;
+        utterance.onerror = finish;
+        try { synth.speak(utterance); } catch (_) { finish(); }
     }
 
-    /**
-     * Add a message to the chat
-     */
-    function addMessageToChat(sender, text, timestamp = new Date(), newMessage = true) {
-        const messageDiv = document.createElement('div');
-        messageDiv.classList.add('message');
-        messageDiv.classList.add(sender === 'user' ? 'user-message' : 'bot-message');
+    function stopDictation() {
+        if (!recognition || !listening) return;
+        listening = false; // Ignore results delivered after cancellation or clearing.
+        recognition.abort();
+        micButton.setAttribute('aria-pressed', 'false');
+        micButton.setAttribute('aria-label', 'Dictate a message');
+        micButton.title = 'Dictate a message';
+        voiceStatus.textContent = 'Microphone off. Review your message before sending.';
+        updateControls();
+    }
 
-        const avatarDiv = document.createElement('div');
-        avatarDiv.classList.add('message-avatar');
-
-        const avatarIcon = document.createElement('i');
-        avatarIcon.classList.add('fa-solid');
-        avatarIcon.classList.add(sender === 'user' ? 'fa-user' : 'fa-robot');
-
-        avatarDiv.appendChild(avatarIcon);
-        messageDiv.appendChild(avatarDiv);
-
-        const contentDiv = document.createElement('div');
-        contentDiv.classList.add('message-content');
-
-        const textDiv = document.createElement('div');
-        textDiv.classList.add('message-text');
-
-        // Format the text content properly
-        // Check if the text contains HTML and handle accordingly
-        if (/<[a-z][\s\S]*>/i.test(text)) {
-            // If the text contains HTML, set it as innerHTML
-            textDiv.innerHTML = text;
-        } else {
-            // Convert plain text to HTML with line breaks and formatting
-            const formattedText = text
-                .replace(/\n/g, '<br>')
-                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                .replace(/```(.*?)/gs, '<pre><code>$1</code></pre>')
-                .replace(/`(.*?)`/g, '<code>$1</code>');
-            textDiv.innerHTML = formattedText;
-        }
-
-        const timeDiv = document.createElement('div');
-        timeDiv.classList.add('message-time');
-        timeDiv.textContent = formatTimestamp(timestamp);
-
-        contentDiv.appendChild(textDiv);
-        contentDiv.appendChild(timeDiv);
-        messageDiv.appendChild(contentDiv);
-
-        chatMessages.appendChild(messageDiv);
-        scrollToBottom();
-
-        // If it's a bot message, read it out loud
-        if (sender === 'bot' && newMessage) {
-            window.speakText(text);
+    function toggleDictation() {
+        if (listening) { stopDictation(); return; }
+        if (!recognition || busy || clearing || loadingHistory || speechActive || (synth && synth.speaking)) return;
+        stopSpeech();
+        dictationBase = input.value;
+        voiceError = false;
+        listening = true;
+        micButton.setAttribute('aria-pressed', 'true');
+        micButton.setAttribute('aria-label', 'Stop dictation');
+        micButton.title = 'Stop dictation';
+        voiceStatus.textContent = 'Listening… Click the microphone to stop. Nothing is sent automatically.';
+        updateControls();
+        try { recognition.start(); }
+        catch (_) {
+            stopDictation();
+            voiceStatus.textContent = 'The microphone could not start. You can type your question instead.';
         }
     }
 
-    /**
-     * Show typing indicator
-     */
-    function showTypingIndicator() {
-        if (isTyping) return;
-
-        isTyping = true;
-        const typingDiv = document.createElement('div');
-        typingDiv.classList.add('message', 'bot-message', 'typing-message');
-
-        const avatarDiv = document.createElement('div');
-        avatarDiv.classList.add('message-avatar');
-
-        const avatarIcon = document.createElement('i');
-        avatarIcon.classList.add('fa-solid', 'fa-robot');
-
-        avatarDiv.appendChild(avatarIcon);
-        typingDiv.appendChild(avatarDiv);
-
-        const contentDiv = document.createElement('div');
-        contentDiv.classList.add('message-content');
-
-        const textDiv = document.createElement('div');
-        textDiv.classList.add('message-text');
-
-        const typingIndicator = document.createElement('div');
-        typingIndicator.classList.add('typing-indicator');
-
-        for (let i = 0; i < 3; i++) {
-            const dot = document.createElement('div');
-            dot.classList.add('typing-dot');
-            typingIndicator.appendChild(dot);
-        }
-
-        textDiv.appendChild(typingIndicator);
-        contentDiv.appendChild(textDiv);
-        typingDiv.appendChild(contentDiv);
-
-        chatMessages.appendChild(typingDiv);
-        scrollToBottom();
+    if (Recognition) {
+        recognition = new Recognition();
+        recognition.lang = 'en-GB';
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.onresult = event => {
+            if (!listening || speechActive) return;
+            const transcript = Array.from(event.results, result => result[0].transcript).join(' ');
+            input.value = (dictationBase + (dictationBase.trim() ? ' ' : '') + transcript).slice(0, input.maxLength);
+            resizeInput();
+        };
+        recognition.onend = () => {
+            listening = false;
+            micButton.setAttribute('aria-pressed', 'false');
+            micButton.setAttribute('aria-label', 'Dictate a message');
+            micButton.title = 'Dictate a message';
+            if (!voiceError) voiceStatus.textContent = 'Microphone off. Review your message, then press Send.';
+            updateControls();
+        };
+        recognition.onerror = event => {
+            voiceError = true;
+            listening = false;
+            voiceStatus.textContent = event.error === 'not-allowed'
+                ? 'Microphone access was not allowed. You can still type your question.'
+                : 'Dictation stopped. Your text is safe; you can type or try the microphone again.';
+            micButton.setAttribute('aria-pressed', 'false');
+            micButton.setAttribute('aria-label', 'Dictate a message');
+            updateControls();
+        };
+    } else {
+        micButton.title = 'Dictation is not supported in this browser';
+        micButton.setAttribute('aria-label', 'Dictation is not supported in this browser');
+        voiceStatus.textContent = 'Dictation is unavailable in this browser. You can type instead.';
+    }
+    if (!synth || !window.SpeechSynthesisUtterance) {
+        autoRead.disabled = true;
+        autoRead.closest('label').title = 'Reading aloud is not supported in this browser';
     }
 
-    /**
-     * Hide typing indicator
-     */
-    function hideTypingIndicator() {
-        const typingMessage = document.querySelector('.typing-message');
-        if (typingMessage) {
-            typingMessage.remove();
+    form.addEventListener('submit', sendMessage);
+    input.addEventListener('input', () => { if (listening) stopDictation(); resizeInput(); });
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+            event.preventDefault();
+            sendMessage();
         }
-        isTyping = false;
-    }
-
-    /**
-     * Clear chat messages with confirmation
-     */
-    function clearChat() {
-        // Show a confirmation dialog
-        const confirmClear = confirm("Are you sure you want to clear the chat history? This action cannot be undone.");
-
-        if (confirmClear) {
-            const messages = Array.from(document.querySelectorAll('.message'));
-            messages.forEach(msg => msg.remove());
-
-            // Clear conversations from database
-            clearConversationsFromDB();
-
-            // Reset conversation context
-            conversationContext = {};
-        }
-    }
-
-    /**
-     * Clear conversations from the database
-     */
-    async function clearConversationsFromDB() {
-        try {
-            await window.DB.db.conversations.clear();
-            console.log('Deleted all conversations from database');
-        } catch (error) {
-            console.error('Error clearing conversations from database:', error);
-        }
-    }
-
-    /**
-     * Scroll to bottom of chat messages
-     */
-    function scrollToBottom() {
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-});
-
-
-// Make the function available globally
-window.speakText = speakText;
-
-// Helper function for LLM action buttons to send messages to Rasa
-function sendToRasa(message) {
-    // Create a timestamp
-    const timestamp = new Date();
-    
-    // Show message in chat
-    addMessageToChat('user', message, timestamp);
-    
-    // Show typing indicator
-    showTypingIndicator();
-    
-    // Send to Rasa
-    fetch('/api/send_message', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ message: message, context: conversationContext })
-    })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error(`Server responded with ${response.status}: ${response.statusText}`);
-        }
-        return response.json();
-    })
-    .then(data => {
-        const responseTimestamp = new Date();
-        hideTypingIndicator();
-        
-        // Process response
-        handleRasaResponse(data, responseTimestamp);
-    })
-    .catch(error => {
-        console.error('Error communicating with Rasa:', error);
-        hideTypingIndicator();
-        addMessageToChat('bot', 'Sorry, I encountered an error processing that request.', new Date());
     });
-}
+    document.querySelectorAll('.example-card').forEach(button => button.addEventListener('click', () => submitSuggestion(button.dataset.question)));
+    $('.btn-clear').addEventListener('click', () => { clearDialog.returnValue = ''; clearDialog.showModal(); });
+    clearDialog.addEventListener('close', () => { if (clearDialog.returnValue === 'clear') clearChat(); });
+    micButton.addEventListener('click', toggleDictation);
+    autoRead.addEventListener('change', () => {
+        stopSpeech();
+        voiceStatus.textContent = autoRead.checked ? 'New replies will be read aloud. The microphone stays off.' : 'Reading aloud is off. The microphone stays off.';
+    });
+    stopReading.addEventListener('click', () => {
+        stopSpeech();
+        voiceStatus.textContent = 'Reading stopped. The microphone is off.';
+        autoRead.focus();
+    });
+    $('#check-connection').addEventListener('click', () => window.rasaAPI.checkAvailability());
+    window.addEventListener('trashtalk:connection', event => updateConnection(event.detail.connected));
+    window.addEventListener('online', () => window.rasaAPI.checkAvailability());
+    window.addEventListener('offline', () => updateConnection(false));
+    window.addEventListener('pagehide', () => { stopDictation(); stopSpeech(); autoRead.checked = false; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { stopDictation(); stopSpeech(); } });
+    window.speakText = speakText;
+    window.toggleSpeechRecognition = toggleDictation;
+    window.sendToRasa = submitSuggestion;
 
-// Make sendToRasa available globally
-window.sendToRasa = sendToRasa;
+    async function restoreHistory() {
+        const historyGeneration = generation;
+        try {
+            if (!window.DB) throw new Error('Storage unavailable');
+            const history = (await window.DB.getConversations()) || [];
+            if (historyGeneration !== generation) return;
+            history.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            if (history.length) conversationContext.history = history.slice(-10);
+            for (const item of history) addMessage(item.sender, item.message, item.timestamp);
+        } catch (_) {
+            if (historyGeneration === generation) showError('Saved history is unavailable in this browser. You can still start a conversation.');
+        } finally {
+            loadingHistory = false;
+            updateControls();
+            scrollToLatest();
+        }
+    }
+    updateConnection(window.rasaAPI.isConnected);
+    updateControls();
+    restoreHistory();
+});

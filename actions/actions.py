@@ -1,11 +1,13 @@
 """Custom Rasa actions for waste disposal guidance."""
 
 import logging
+import re
 
 from rasa_sdk import Action, Tracker
 from rasa_sdk.events import EventType
 from rasa_sdk.executor import CollectingDispatcher
 from rasa_sdk.types import DomainDict
+from actions.waste_models import WasteRule
 
 from actions.waste_lookup import (
     format_lookup_result,
@@ -65,8 +67,30 @@ class ActionLookupWaste(Action):
             return []
 
         result = lookup_disposal(waste_item, knowledge)
+        # new replacement for tt04 
+        item = " ".join(waste_item.casefold().split()).strip(" .,!?\"'")
+        message = " ".join(
+            (tracker.latest_message.get("text") or "").casefold().split()
+        )
+
+        result = None
+        if item and re.search(
+            rf"(?<![\w-]){re.escape(item)}(?![\w-])", message
+        ):
+            result = lookup_disposal(item, knowledge)
+
+        response = format_lookup_result(result, knowledge.fallback)
+        dispatcher.utter_message(text=response)
+
+        if isinstance(result, WasteRule):
+            dispatcher.utter_message(response="utter_can_do_something_else")
+
+        return []
+        # old code:
+        """
         response = format_lookup_result(result, knowledge.fallback)
 
         dispatcher.utter_message(text=response)
 
         return []
+        """

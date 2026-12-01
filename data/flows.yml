@@ -20,10 +20,7 @@ flows:
 
     steps:
       - collect: waste_item
-        description: >
-          The name of the single waste item that the user wants to dispose of. Extract only the item name while preserving relevant material
-          and type information. Do not include disposal instructions in the slot value.
-
+        description: Copy complete phrase naming one waste item from the users latest message. Ommmit any leading article such as 'a', 'an' or 'the'. Preserve material, condition and plurals. For example, for 'Where Where do empty milk cartons go?", copy "empty milk cartons". For "I also have an empty perfume bottle", copy "empty perfume bottle". Preserve unfamiliar item names as written and do not correct their spelling.'
       - action: action_lookup_waste
         #description: 
         #  Look up the waste item in the knowledge base and provide the user with the correct disposal instructions, 

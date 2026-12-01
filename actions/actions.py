@@ -66,19 +66,21 @@ class ActionLookupWaste(Action):
             )
             return []
 
-        result = lookup_disposal(waste_item, knowledge)
-        # new replacement for tt04 
-        item = " ".join(waste_item.casefold().split()).strip(" .,!?\"'")
+        # Check that Rasa copied the item from the user's message.
+        waste_item = " ".join(waste_item.casefold().split()).strip(" .,!?\"'")
         message = " ".join(
             (tracker.latest_message.get("text") or "").casefold().split()
         )
+        pattern = rf"(?<![\w-]){re.escape(waste_item)}(?![\w-])"
 
-        result = None
-        if item and re.search(
-            rf"(?<![\w-]){re.escape(item)}(?![\w-])", message
-        ):
-            result = lookup_disposal(item, knowledge)
+        if not waste_item or not re.search(pattern, message):
+            dispatcher.utter_message(
+                text=format_lookup_result(None, knowledge.fallback)
+            )
+            return []
 
+        # Existing lookup and response.
+        result = lookup_disposal(waste_item, knowledge)
         response = format_lookup_result(result, knowledge.fallback)
         dispatcher.utter_message(text=response)
 
@@ -86,11 +88,3 @@ class ActionLookupWaste(Action):
             dispatcher.utter_message(response="utter_can_do_something_else")
 
         return []
-        # old code:
-        """
-        response = format_lookup_result(result, knowledge.fallback)
-
-        dispatcher.utter_message(text=response)
-
-        return []
-        """

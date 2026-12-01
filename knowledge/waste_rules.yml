@@ -118,12 +118,14 @@ rules:
     - AA battery
     - AAA battery
   condition: any
-  bin: Small chemical waste (klein chemisch afval, KCA) collection at a DAR recycling centre or at a participating store.
-  preparation: Keep separate from ordinary household waste. Do not throw batteries in the trash or recycling bins.
+  bin: Small chemical waste (klein chemisch afval, KCA) at a DAR recycling centre or a participating store's battery collection point for household batteries that fit.
+  preparation: Do not put batteries in residual waste or ordinary recycling bins. Keep them separate and take them to a designated battery collection point.
   reason: Separate collection allows safer handling and material recovery.
   source_url: https://www.dar.nl/afval/klein-chemisch-afval/
   verified_on: '2026-11-30'
   review_status: pending
+  supporting_source_url: https://www.dar.nl/afval/elektrische-apparaten/
+
 
 - item_id: led_bulb
   aliases:
@@ -292,7 +294,6 @@ rules:
 - item_id: leftover_paint
   aliases:
   - leftover paint
-  - paint bucket
   - paint with contents
   - paint leftovers
   condition: any

@@ -5,6 +5,7 @@ slots:
     type: text
     mappings:
       - type: from_llm
+
   waste_condition:
     type: categorical
     values:
@@ -15,6 +16,21 @@ slots:
     mappings:
       - type: from_llm
 
+  waste_type:
+    type: text
+    mappings:
+      - type: from_llm
+
+  type_question:
+    type: text
+    mappings:
+      - type: controlled
+
+  pending_type_item:
+    type: text
+    mappings:
+      - type: controlled
+      
   condition_question:
     type: text
     mappings:
@@ -24,9 +40,11 @@ slots:
     type: text
     mappings:
       - type: controlled
+
 actions:
   - action_lookup_waste
   - action_resolve_waste_condition
+  - action_resolve_waste_type
 
 responses:
   utter_greet:
@@ -46,3 +64,6 @@ responses:
 
   utter_ask_waste_condition:
     - text: "{condition_question}"
+
+  utter_ask_waste_type:
+    - text: "{type_question}"

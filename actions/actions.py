@@ -69,6 +69,29 @@ def dispatch_lookup_result(
         dispatcher.utter_message(response="utter_can_do_something_else")
 
 
+def get_validated_item(
+    tracker: Tracker,
+    slot_name: str,
+) -> str | None:
+    """Return the validated waste item from the tracker."""
+    value = tracker.get_slot(slot_name)
+    
+    if not isinstance(value, str) or not value.strip():
+        return None
+    
+    value = " ".join(value.casefold().split()).strip(" .,!?\"'")
+    
+    message = " ".join((tracker.latest_message.get("text") or "").casefold().split())
+    
+    pattern = rf"(?<![\w-]){re.escape(value)}(?![\w-])"
+    
+    if not value or not re.search(pattern, message):
+        return None
+
+    return value
+
+
+
 class ActionLookupWaste(Action):
     """Validate a waste item and provide initial disposal guidance."""
 
@@ -90,7 +113,7 @@ class ActionLookupWaste(Action):
             domain: Configured Rasa domain.
 
         Returns:
-            An empty list, as this action does not modify slots.
+            Slot events for a pending clarification, if required.
         """
         waste_item = tracker.get_slot("waste_item")
 
@@ -104,15 +127,9 @@ class ActionLookupWaste(Action):
             return []
 
         # Preserve the item validation introduced in TT-04.
-        waste_item = " ".join(waste_item.casefold().split()).strip(" .,!?\"'")
+        waste_item = get_validated_item(tracker, "waste_item")
 
-        message = " ".join(
-            (tracker.latest_message.get("text") or "").casefold().split()
-        )
-
-        pattern = rf"(?<![\w-]){re.escape(waste_item)}(?![\w-])"
-
-        if not waste_item or not re.search(pattern, message):
+        if waste_item is None:
             dispatch_lookup_result(dispatcher, None, knowledge)
             return []
 
@@ -130,6 +147,13 @@ class ActionLookupWaste(Action):
                 SlotSet("pending_condition_item", waste_item),
                 SlotSet("condition_question", result.question),
                 SlotSet("waste_condition", None),
+            ]
+        
+        if isinstance(result, Clarification) and result.allowed_item_ids:
+            return [
+                SlotSet("pending_type_item", waste_item),
+                SlotSet("type_question", result.question),
+                SlotSet("waste_type", None),
             ]
 
         dispatch_lookup_result(dispatcher, result, knowledge)
@@ -173,6 +197,59 @@ class ActionResolveWasteCondition(Action):
         if not isinstance(result, WasteRule):
             result = None
 
+        dispatch_lookup_result(dispatcher, result, knowledge)
+
+        return []
+    
+
+class ActionResolveWasteType(Action):
+    """Resolve an ambiguous item using a user-specified subtype."""
+
+    def name(self) -> str:
+        """Return the registered Rasa action name."""
+        return "action_resolve_waste_type"
+
+    def run(
+        self,
+        dispatcher: CollectingDispatcher,
+        tracker: Tracker,
+        domain: DomainDict,
+    ) -> list[EventType]:
+        """Resolve only item types allowed by the original clarification."""
+        knowledge = load_knowledge_safely(dispatcher)
+
+        if knowledge is None:
+            return []
+
+        pending_item = tracker.get_slot("pending_type_item")
+        waste_type = tracker.get_slot("waste_type")
+
+        if not isinstance(pending_item, str) or waste_type is None:
+            dispatch_lookup_result(dispatcher, None, knowledge)
+            return []
+
+        clarification = lookup_disposal(
+            pending_item,
+            knowledge,
+        )
+
+        # Never guess a disposal rule for unresolved types.
+        if not isinstance(clarification, Clarification):
+            dispatch_lookup_result(dispatcher, None, knowledge)
+            return []
+        
+        result = lookup_disposal(
+            waste_type,
+            knowledge,
+        )
+        
+        if (
+            not isinstance(result, WasteRule)
+            or result.item_id not in clarification.allowed_item_ids
+        ):
+            dispatch_lookup_result(dispatcher, None, knowledge)
+            return []
+        
         dispatch_lookup_result(dispatcher, result, knowledge)
 
         return []

@@ -19,6 +19,8 @@ flows:
       Requests for the reason, source, or simpler wording of the latest
       disposal answer belong to disposal_why, disposal_source, or disposal_simpler.
 
+      Clearly unrelated requests, such as asking for a joke, belong to off_topic.
+
     steps:
       - action: utter_search_unavailable
 
@@ -48,6 +50,8 @@ flows:
       - action: "{{context.collect_action}}"
       - action: action_listen
         next:
+          - if: context.collect is "waste_item_detail"
+            then: END
           - if: context.collect is "waste_condition" and slots.condition_question is not null
             then: check_first_condition_reply
           - else: start
@@ -71,15 +75,15 @@ flows:
           - else: END
 
   pattern_cannot_handle:
-    description: Route an unrecognized reply during pizza-box clarification back to its collection step.
+    description: Return unrecognized clarification replies to the active collection step.
     steps:
       - noop: true
         next:
-          - if: slots.condition_question is not null
+          - if: slots.condition_question is not null or slots.needs_waste_item_detail
             then: END
           - if: context.reason is "cannot_handle_chitchat" or context.reason is "cannot_handle_not_supported"
             then:
-              - action: utter_cannot_handle
+              - action: utter_free_chitchat_response
                 next: END
           - if: context.reason is "cannot_handle_no_relevant_answer"
             then:

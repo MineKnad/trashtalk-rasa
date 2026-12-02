@@ -5,6 +5,15 @@ flows:
     steps:
       - action: utter_greet
 
+  off_topic:
+    description: >
+      Start this flow for clearly unrelated requests, such as "Tell me a
+      joke", including requests for a joke about recycling. Greetings
+      belong to greet. Questions about disposing of a specific item belong
+      to dispose_waste, including when the item name is unfamiliar.
+    steps:
+      - action: utter_free_chitchat_response
+
   dispose_waste:
     description: >
       Provide waste disposal instructions for Nijmegen.
@@ -24,6 +33,12 @@ flows:
 
       Questions containing an incorrect disposal suggestion are still disposal requests. Collect the waste item,
       not the suggested bin.
+
+      Start this flow for unfamiliar items too. For "Where do I throw
+      away a florble pad?", collect florble pad. For "Batteries in residual
+      waste?" or "Can I put batteries in the household bin?", collect
+      batteries. If the flow has asked for more details about an unfamiliar
+      item, continue the current flow with the clarification reply.
 
       Always start dispose_waste when the user explicitly names a specific waste item that they want to dispose of.
 
@@ -83,6 +98,8 @@ flows:
           - type_question: null
           - last_result: null
           - last_pizza_result: null
+          - needs_waste_item_detail: null
+          - waste_item_detail: null
 
       - collect: waste_item
         description: >
@@ -106,14 +123,27 @@ flows:
           "an old armchair" means old armchair.
           "an old sofa" means old sofa.
 
-      - action: action_lookup_waste
+      - id: lookup_waste
+        action: action_lookup_waste
         next:
           - if: slots.condition_question is not null
             then: clarify_condition
           - if: slots.type_question is not null
             then: clarify_type
+          - if: slots.needs_waste_item_detail
+            then: clarify_unknown_item
           - else: remember_pizza_result
 
+      - id: clarify_unknown_item
+        collect: waste_item_detail
+        force_slot_filling: true
+        description: >
+          Copy the more specific item name or material explicitly given
+          in the user's latest reply. For "It's a glass jar", collect
+          glass jar. Preserve qualifiers. Do not infer the identity of
+          an item from a vague description. Leave the slot unset if the
+          user does not know or gives no usable detail.
+        next: lookup_waste
 
       - id: clarify_condition
         collect: waste_condition
@@ -192,6 +222,8 @@ flows:
           - waste_type: null
           - type_question: null
           - pending_type_item: null
+          - needs_waste_item_detail: null
+          - waste_item_detail: null
         next: END
 
   correct_pizza_condition:

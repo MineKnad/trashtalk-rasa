@@ -162,49 +162,65 @@ class ActionLookupWaste(Action):
         Returns:
             Slot events for a pending clarification, if required.
         """
-        waste_item = tracker.get_slot("waste_item")
+        retrying = tracker.get_slot("needs_waste_item_detail") is True
+        item_slot = "waste_item_detail" if retrying else "waste_item"
+        raw_item = tracker.get_slot(item_slot)
 
-        if not isinstance(waste_item, str) or not waste_item.strip():
+        if not retrying and (
+            not isinstance(raw_item, str) or not raw_item.strip()
+        ):
             dispatcher.utter_message(text="Please tell me what you want to throw away.")
             return []
 
+        events: list[EventType] = []
+        if retrying:
+            events.append(SlotSet("needs_waste_item_detail", None))
+
         knowledge = load_knowledge_safely(dispatcher)
-
         if knowledge is None:
-            return []
+            return events
 
-        # Preserve the item validation introduced in TT-04.
-        waste_item = get_validated_item(tracker, "waste_item")
-
-        if waste_item is None:
+        waste_item = get_validated_item(tracker, item_slot)
+        if waste_item is None and not retrying:
             dispatch_lookup_result(dispatcher, None, knowledge)
-            return []
+            return events
 
-        condition = get_waste_condition(tracker)
-
-        result = lookup_disposal(
-            waste_item,
-            knowledge,
-            condition,
+        result = (
+            lookup_disposal(waste_item, knowledge, get_waste_condition(tracker))
+            if waste_item is not None
+            else None
         )
+
+        if result is None:
+            if not retrying:
+                return [SlotSet("needs_waste_item_detail", True)]
+
+            dispatcher.utter_message(
+                response="utter_unknown_waste_official_help",
+                source_url=knowledge.fallback.source_url,
+            )
+            return events
+
+        if retrying:
+            events.append(SlotSet("waste_item", waste_item))
 
         # Keep the validated item for the clarification turn.
         if isinstance(result, Clarification) and result.allowed_conditions:
-            return [
+            return events + [
                 SlotSet("pending_condition_item", waste_item),
                 SlotSet("condition_question", result.question),
                 SlotSet("waste_condition", None),
             ]
 
         if isinstance(result, Clarification) and result.allowed_item_ids:
-            return [
+            return events + [
                 SlotSet("pending_type_item", waste_item),
                 SlotSet("type_question", result.question),
                 SlotSet("waste_type", None),
             ]
 
         dispatch_lookup_result(dispatcher, result, knowledge)
-        return remember_lookup_result(result)
+        return events + remember_lookup_result(result)
 
 
 class ActionResolveWasteCondition(Action):

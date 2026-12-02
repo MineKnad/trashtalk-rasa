@@ -363,6 +363,7 @@ class ActionDisposalFollowup(Action):
         answer = last_result.get(followup)
         if isinstance(answer, str) and answer.strip():
             dispatcher.utter_message(text=answer)
+            dispatcher.utter_message(response="utter_can_do_something_else")
         else:
             dispatcher.utter_message(
                 text="I don't have that detail for the last item. Tell me the item and I'll look it up again."

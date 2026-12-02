@@ -162,7 +162,6 @@ flows:
           - type_question: null
           - pending_type_item: null
         next: END
-
   
   bulky_collection:
     description: >

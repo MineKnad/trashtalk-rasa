@@ -1,4 +1,4 @@
-﻿document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', () => {
     'use strict';
     const $ = selector => document.querySelector(selector);
     const messages = $('.chat-messages');
@@ -35,7 +35,9 @@
     function announce(text) {
         const id = ++announcementId;
         announcer.textContent = '';
-        requestAnimationFrame(() => { if (id === announcementId) announcer.textContent = text; });
+        requestAnimationFrame(() => {
+            if (id === announcementId) announcer.textContent = text;
+        });
     }
 
     function showError(text) {
@@ -54,13 +56,17 @@
         sendButton.disabled = locked || listening || !input.value.trim();
         input.readOnly = busy || clearing;
         micButton.disabled = locked || speechActive || !Recognition;
-        document.querySelectorAll('.example-card, .message-buttons button').forEach(button => { button.disabled = locked || listening; });
+        document.querySelectorAll('.example-card, .message-buttons button').forEach(button => {
+            button.disabled = locked || listening;
+        });
         sendButton.firstChild.textContent = busy ? 'Sending…' : 'Send';
         form.setAttribute('aria-busy', String(busy));
         welcome.hidden = messages.childElementCount > 0;
     }
 
-    function scrollToLatest() { scrollArea.scrollTop = scrollArea.scrollHeight; }
+    function scrollToLatest() {
+        scrollArea.scrollTop = scrollArea.scrollHeight;
+    }
 
     // Keep the existing DB schema and context contract; serialize saves against clearing.
     function store(operation) {
@@ -72,8 +78,15 @@
 
     function saveMessage(sender, text, timestamp) {
         if (!window.DB) return;
-        const context = { ...conversationContext };
-        store(() => window.DB.saveConversation({ sender, message: text, context, timestamp: timestamp.toISOString() }));
+        const context = {
+            ...conversationContext
+        };
+        store(() => window.DB.saveConversation({
+            sender,
+            message: text,
+            context,
+            timestamp: timestamp.toISOString()
+        }));
     }
 
     function renderText(element, value) {
@@ -121,7 +134,10 @@
         const date = new Date(timestamp);
         if (!Number.isNaN(date.getTime())) {
             time.dateTime = date.toISOString();
-            time.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            time.textContent = date.toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
             time.title = date.toLocaleString();
         }
         meta.append(name, time);
@@ -153,6 +169,16 @@
         const draft = input.value;
         const message = draft.trim();
         if (!message || busy || loadingHistory || clearing || listening) return;
+        // Keep keyboard focus usable when the submitting control is disabled.
+        if (
+            document.activeElement?.matches(
+                '.send-button, .example-card, .message-buttons button'
+            )
+        ) {
+            input.focus({
+                preventScroll: true
+            });
+        }
         busy = true; // Lock synchronously before any promise or UI callback.
         const requestGeneration = generation;
         stopSpeech();
@@ -172,7 +198,10 @@
             const readable = replies.filter(reply => reply && typeof reply.text === 'string' && reply.text.trim());
             if (!readable.length) throw new Error('No readable reply.');
             if (response.context && typeof response.context === 'object') {
-                conversationContext = { ...conversationContext, ...response.context };
+                conversationContext = {
+                    ...conversationContext,
+                    ...response.context
+                };
             }
             pending.classList.remove('pending');
             saveMessage('user', message, sentAt);
@@ -190,16 +219,15 @@
         } catch (error) {
             if (requestGeneration !== generation) return;
             pending.remove(); // The draft stays intact; retry won't duplicate the user bubble.
-            showError(error.name === 'AbortError'
-                ? 'That took longer than expected. Your message is still below. Please try sending it again.'
-                : 'We couldn’t get a reply. Your message is still below. Check your connection, then try sending it again.');
+            showError(error.name === 'AbortError' ?
+                'That took longer than expected. Your message is still below. Please try sending it again.' :
+                'We couldn’t get a reply. Your message is still below. Check your connection, then try sending it again.');
         } finally {
             busy = false;
             typing.hidden = true;
             resizeInput();
             // A cleared request is allowed to settle before another POST can begin.
             if (requestGeneration === generation) {
-                if (!clearDialog.open) input.focus({ preventScroll: true });
                 scrollToLatest();
             } else {
                 announce('Ready for your next question.');
@@ -240,7 +268,9 @@
         if (window.DB) await store(() => window.DB.db.conversations.clear());
         clearing = false;
         updateControls();
-        input.focus({ preventScroll: true });
+        input.focus({
+            preventScroll: true
+        });
         announce(busy ? 'Chat cleared. Waiting for the previous request to finish.' : 'Chat cleared. Ready for a new question.');
     }
 
@@ -278,7 +308,11 @@
         };
         utterance.onend = finish;
         utterance.onerror = finish;
-        try { synth.speak(utterance); } catch (_) { finish(); }
+        try {
+            synth.speak(utterance);
+        } catch (_) {
+            finish();
+        }
     }
 
     function stopDictation() {
@@ -293,7 +327,10 @@
     }
 
     function toggleDictation() {
-        if (listening) { stopDictation(); return; }
+        if (listening) {
+            stopDictation();
+            return;
+        }
         if (!recognition || busy || clearing || loadingHistory || speechActive || (synth && synth.speaking)) return;
         stopSpeech();
         dictationBase = input.value;
@@ -304,8 +341,9 @@
         micButton.title = 'Stop dictation';
         voiceStatus.textContent = 'Listening… Click the microphone to stop. Nothing is sent automatically.';
         updateControls();
-        try { recognition.start(); }
-        catch (_) {
+        try {
+            recognition.start();
+        } catch (_) {
             stopDictation();
             voiceStatus.textContent = 'The microphone could not start. You can type your question instead.';
         }
@@ -333,9 +371,9 @@
         recognition.onerror = event => {
             voiceError = true;
             listening = false;
-            voiceStatus.textContent = event.error === 'not-allowed'
-                ? 'Microphone access was not allowed. You can still type your question.'
-                : 'Dictation stopped. Your text is safe; you can type or try the microphone again.';
+            voiceStatus.textContent = event.error === 'not-allowed' ?
+                'Microphone access was not allowed. You can still type your question.' :
+                'Dictation stopped. Your text is safe; you can type or try the microphone again.';
             micButton.setAttribute('aria-pressed', 'false');
             micButton.setAttribute('aria-label', 'Dictate a message');
             updateControls();
@@ -351,7 +389,10 @@
     }
 
     form.addEventListener('submit', sendMessage);
-    input.addEventListener('input', () => { if (listening) stopDictation(); resizeInput(); });
+    input.addEventListener('input', () => {
+        if (listening) stopDictation();
+        resizeInput();
+    });
     input.addEventListener('keydown', event => {
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
             event.preventDefault();
@@ -359,8 +400,13 @@
         }
     });
     document.querySelectorAll('.example-card').forEach(button => button.addEventListener('click', () => submitSuggestion(button.dataset.question)));
-    $('.btn-clear').addEventListener('click', () => { clearDialog.returnValue = ''; clearDialog.showModal(); });
-    clearDialog.addEventListener('close', () => { if (clearDialog.returnValue === 'clear') clearChat(); });
+    $('.btn-clear').addEventListener('click', () => {
+        clearDialog.returnValue = '';
+        clearDialog.showModal();
+    });
+    clearDialog.addEventListener('close', () => {
+        if (clearDialog.returnValue === 'clear') clearChat();
+    });
     micButton.addEventListener('click', toggleDictation);
     autoRead.addEventListener('change', () => {
         stopSpeech();
@@ -375,8 +421,17 @@
     window.addEventListener('trashtalk:connection', event => updateConnection(event.detail.connected));
     window.addEventListener('online', () => window.rasaAPI.checkAvailability());
     window.addEventListener('offline', () => updateConnection(false));
-    window.addEventListener('pagehide', () => { stopDictation(); stopSpeech(); autoRead.checked = false; });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { stopDictation(); stopSpeech(); } });
+    window.addEventListener('pagehide', () => {
+        stopDictation();
+        stopSpeech();
+        autoRead.checked = false;
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            stopDictation();
+            stopSpeech();
+        }
+    });
     window.speakText = speakText;
     window.toggleSpeechRecognition = toggleDictation;
     window.sendToRasa = submitSuggestion;

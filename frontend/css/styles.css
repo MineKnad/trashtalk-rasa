@@ -453,7 +453,7 @@ textarea:focus-visible,
     align-items: flex-end;
     gap: .5rem;
     background: white;
-    border: 1px solid #93a38e;
+    border: 1px solid #657160;
     border-radius: 1rem;
     padding: .6rem;
     box-shadow: 0 4px 20px #163e3206;
@@ -709,6 +709,10 @@ dialog p {
     .example-card {
         padding: .8rem;
         gap: .6rem;
+    }
+
+    .example-card:focus-visible {
+        outline-offset: -3px;
     }
 
     .example-icon {

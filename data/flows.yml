@@ -38,8 +38,11 @@ flows:
 
       Questions asking for the reason, source, or simpler wording of the latest
       disposal answer belong to disposal_why, disposal_source, or disposal_simpler,
-      even when they mention the same item. A request to classify a new item, or
-      the same item in a different condition, starts dispose_waste.
+      even when they mention the same item. A request to classify a new item, or a hypothetical question about the
+      same item in another condition, starts dispose_waste. An explicit
+      correction to the most recent pizza-box recommendation belongs to
+      correct_pizza_condition. If a condition question is still open, interpret
+      the reply within the current disposal flow.
 
       Examples that MUST start dispose_waste:
       - Where should I throw away a milk carton?
@@ -70,6 +73,7 @@ flows:
 
     persisted_slots:
       - last_result
+      - last_pizza_result
     
     steps:
       - set_slots:
@@ -78,6 +82,7 @@ flows:
           - pending_type_item: null
           - type_question: null
           - last_result: null
+          - last_pizza_result: null
 
       - collect: waste_item
         description: >
@@ -107,35 +112,42 @@ flows:
             then: clarify_condition
           - if: slots.type_question is not null
             then: clarify_type
-          - else: reset_disposal_context
+          - else: remember_pizza_result
+
 
       - id: clarify_condition
         collect: waste_condition
+        force_slot_filling: true
         description: >
-          The condition of the pizza box or cardboard.
+          The explicitly stated condition of the pizza box or cardboard.
+          clean means completely clean and dry.
+          greasy means the whole box is greasy or food-stained, or the user
+          confirms there are no separate clean parts.
+          mixed means there are separate clean and dirty parts.
+          unknown means the reply is vague, unrelated, or the user cannot tell.
 
-          clean: Completely clean and dry cardboard.
-          greasy: Grease or food contamination without
-          clearly separable clean parts.
-          mixed: Separate clean and greasy or food-stained
-          cardboard parts.
-          unknown: The user cannot determine the condition.
-
-          Only extract a condition explicitly described by the user. Never guess a condition.
-
-          If the user already describes the condition in their initial disposal request, extract it then.
-
-          Leave the slot unset if no condition information has been provided.
-
-          Examples:
-          "It is completely clean and dry" means clean.
+          "Dirty" and "it's dirty" alone mean unknown.
           "The whole box is greasy" means greasy.
-          "The lid is clean but the bottom is greasy" means mixed.
+          "The bottom is greasy and the lid is clean" means mixed.
+          "It's completely clean and dry" means clean.
           "I don't know" means unknown.
 
+          If the first disposal request already specifies a condition, extract
+          it then. Leave the slot unset if the first request only names the item.
+        next:
+          - if: slots.waste_condition is "unknown"
+            then:
+              - action: utter_waste_condition_official_help
+                next: reset_disposal_context
+          - else: resolve_condition
 
-      - action: action_resolve_waste_condition
-        next: reset_disposal_context
+      - id: resolve_condition
+        action: action_resolve_waste_condition
+        next: remember_pizza_result
+
+
+      #- action: action_resolve_waste_condition
+      #  next: reset_disposal_context
 
       - id: clarify_type
         collect: waste_type
@@ -161,6 +173,16 @@ flows:
 
       - action: action_resolve_waste_type
         next: reset_disposal_context
+      
+      - id: remember_pizza_result
+        noop: true
+        next:
+          - if: 'slots.last_result is not null and (slots.pending_condition_item is not null or slots.waste_item matches "(?i)^pizza[ ]+(box|carton|cardboard([ ]+box)?)$")'
+            then:
+              - set_slots:
+                  - last_pizza_result: true
+                next: reset_disposal_context
+          - else: reset_disposal_context
 
       - id: reset_disposal_context
         set_slots:
@@ -171,6 +193,38 @@ flows:
           - type_question: null
           - pending_type_item: null
         next: END
+
+  correct_pizza_condition:
+    if: slots.last_pizza_result and slots.last_result is not null and slots.condition_question is null
+    description: >
+      Start only when the user explicitly corrects the condition in the
+      latest disposal recommendation and that recommendation was for a
+      pizza box. For example, after a pizza-box recommendation, "Actually,
+      it's clean" corrects that box. If the latest recommendation was for
+      another item, or a condition question is still open, do not start
+      this flow.
+    persisted_slots:
+      - last_result
+    steps:
+      - collect: waste_condition
+        utter: utter_ask_corrected_pizza_condition
+        description: >
+          The explicitly corrected condition of the same pizza box. Map clean
+          and dry to clean, all dirty or greasy to greasy, clearly separable
+          clean and greasy parts to mixed, and unclear to unknown.
+        next:
+          - if: slots.waste_condition is "unknown"
+            then:
+              - action: utter_waste_condition_official_help
+                next: END
+          - else: apply_correction
+      - id: apply_correction
+        set_slots:
+          - pending_condition_item: pizza box
+          - last_result: null
+      - action: action_resolve_waste_condition
+      - set_slots:
+          - pending_condition_item: null
   
   bulky_collection:
     description: >

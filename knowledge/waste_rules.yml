@@ -38,7 +38,6 @@ clarifications:
       - bottle
       - can
       - drink bottle
-      - drink can
     question:
       What material is it made from, does it have a Dutch deposit logo?
 
@@ -491,4 +490,50 @@ rules:
   verified_on: '2026-11-30'
   review_status: pending
 
+
+- item_id: plastic_bottle_or_drink_can
+  aliases:
+    - plastic bottle
+    - plastic bottles
+    - empty plastic bottle
+    - empty plastic bottles
+    - plastic drink bottle
+    - plastic water bottle
+    - plastic soda bottle
+    - PET bottle
+    - PET bottles
+    - drink can
+    - drink cans
+    - beverage can
+    - soda can
+    - soft drink can
+    - energy drink can
+    - beer can
+    - red bull can
+    - empty red bull can
+    - coca-cola can
+    - coca cola can
+    - coke can
+    - pepsi can
+    - fanta can
+    - sprite can
+    - monster energy can
+    - monster can
+    - empty soda can
+    - empty drink can
+  condition: any
+  bin: |
+    Deposit return point (statiegeld) if it has a Dutch deposit logo.
+    Otherwise, use Plastic+ for ordinary empty plastic packaging
+    and metal drink cans.
+  preparation: |
+    Empty the container. If it has a deposit logo,
+    keep the barcode readable and do not crush it.
+    If it is a reusable bottle or contained hazardous substances,
+    tell me more before disposing of it.
+  reason: Deposit containers and ordinary packaging are collected separately for recycling.
+  source_url: https://www.dar.nl/afval/plastic-blik-en-pak/
+  verified_on: '2026-12-02'
+  review_status: pending
+  supporting_source_url: https://www.statiegeldnederland.nl/consumenten/veelgestelde-vragen
 

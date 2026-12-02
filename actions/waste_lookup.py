@@ -9,11 +9,20 @@ from actions.waste_models import (
 )
 
 
+
 def normalize_item_name(item_name: str) -> str:
-    """Normalize capitalization, underscores and whitespace in a waste item name for comparability."""
-    
-    normalized_item_name = " ".join(item_name.casefold().replace("_", " ").split())
-    return normalized_item_name
+    """Normalize item names without removing relevant properties."""
+    normalized = " ".join(
+        item_name.casefold().replace("_", " ").split()
+    ).strip(" .,!?\"'")
+
+    for article in ("a ", "an ", "the "):
+        if normalized.startswith(article):
+            normalized = normalized[len(article):]
+            break
+
+    return normalized
+
 
 
 def find_matching_rules(

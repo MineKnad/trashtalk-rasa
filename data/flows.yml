@@ -36,6 +36,11 @@ flows:
       Follow-up questions about collection services for a previously identified bulky waste item also belong
       to bulky_collection if no new item is mentioned.
 
+      Questions asking for the reason, source, or simpler wording of the latest
+      disposal answer belong to disposal_why, disposal_source, or disposal_simpler,
+      even when they mention the same item. A request to classify a new item, or
+      the same item in a different condition, starts dispose_waste.
+
       Examples that MUST start dispose_waste:
       - Where should I throw away a milk carton?
       - And an LED lamp?
@@ -63,12 +68,16 @@ flows:
 
       Do not invent slot names or generate commands for slots that are not defined in this flow.
 
+    persisted_slots:
+      - last_result
+    
     steps:
       - set_slots:
           - pending_condition_item: null
           - condition_question: null
           - pending_type_item: null
           - type_question: null
+          - last_result: null
 
       - collect: waste_item
         description: >
@@ -196,3 +205,35 @@ flows:
 
     steps:
       - action: action_bulky_collection
+  
+  disposal_why:
+    description: >
+      Start when the user asks for the reason behind the latest disposal
+      recommendation. Examples include "why?", "why that bin?", and
+      "why does the pizza box go there?" A clarification answer or a request
+      for disposal guidance about a new item belongs to dispose_waste.
+    steps:
+      - set_slots:
+          - disposal_followup: why
+      - action: action_disposal_followup
+
+  disposal_source:
+    description: >
+      Start when the user asks for the source of the latest disposal
+      recommendation. Examples include "source?", "where did you get that?",
+      and "what's the source for the milk carton?" General requests for
+      official bulky waste sources belong to bulky_collection.
+    steps:
+      - set_slots:
+          - disposal_followup: source
+      - action: action_disposal_followup
+
+  disposal_simpler:
+    description: >
+      Start when the user asks for the latest disposal recommendation in
+      simpler or shorter words. Examples include "simpler", "say that more
+      simply", and "can you make that easier to understand?"
+    steps:
+      - set_slots:
+          - disposal_followup: simpler
+      - action: action_disposal_followup

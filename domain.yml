@@ -59,6 +59,16 @@ slots:
     type: bool
     mappings:
       - type: controlled
+  
+  needs_waste_item_detail:
+    type: bool
+    mappings:
+      - type: controlled
+
+  waste_item_detail:
+    type: text
+    mappings:
+      - type: from_llm
 
 actions:
   - action_lookup_waste
@@ -75,7 +85,13 @@ responses:
     - text: "What waste item would you like to throw away?"
 
   utter_free_chitchat_response:
-    - text: "I can help you with waste and recycling questions in Nijmegen."
+    - text: "I can help with waste and recycling questions in Nijmegen. What would you like to dispose of?"
+
+  utter_ask_waste_item_detail:
+    - text: "Could you give me a more specific name for the item or tell me what it’s made of?"
+
+  utter_unknown_waste_official_help:
+    - text: "I’m not sure how to dispose of this item in Nijmegen. Please check DAR’s official guidance at {source_url}"
 
   utter_search_unavailable:
     - text: "I don't have additional information about that. You can check the official DAR website: https://www.dar.nl/nijmegen/"

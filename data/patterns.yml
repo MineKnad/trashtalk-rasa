@@ -29,3 +29,60 @@ flows:
     steps:
       - noop: true
         next: END
+  
+  pattern_collect_information:
+    description: Collect information, with a fixed two-question limit for pizza-box condition.
+    name: pattern collect information
+    steps:
+      - id: start
+        action: action_run_slot_rejections
+      - action: validate_{{context.collect}}
+        next:
+          - if: "slots.{{context.collect}} is not null"
+            then: END
+          - else: ask_collect
+      - id: ask_collect
+        action: "{{context.utter}}"
+      - action: "{{context.collect_action}}"
+      - action: action_listen
+        next:
+          - if: context.collect is "waste_condition" and slots.condition_question is not null
+            then: check_first_condition_reply
+          - else: start
+      - id: check_first_condition_reply
+        noop: true
+        next:
+          - if: slots.waste_condition is null or slots.waste_condition is "unknown"
+            then: ask_focused
+          - else: END
+      - id: ask_focused
+        set_slots:
+          - waste_condition: null
+      - action: utter_ask_waste_condition_focused
+      - action: action_listen
+        next:
+          - if: slots.waste_condition is null
+            then:
+              - set_slots:
+                  - waste_condition: unknown
+                next: END
+          - else: END
+
+  pattern_cannot_handle:
+    description: Route an unrecognized reply during pizza-box clarification back to its collection step.
+    steps:
+      - noop: true
+        next:
+          - if: slots.condition_question is not null
+            then: END
+          - if: context.reason is "cannot_handle_chitchat" or context.reason is "cannot_handle_not_supported"
+            then:
+              - action: utter_cannot_handle
+                next: END
+          - if: context.reason is "cannot_handle_no_relevant_answer"
+            then:
+              - action: utter_no_relevant_answer_found
+                next: END
+          - else:
+              - action: utter_ask_rephrase
+                next: END

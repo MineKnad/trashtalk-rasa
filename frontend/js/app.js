@@ -18,6 +18,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const synth = window.speechSynthesis;
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let conversationContext = {};
+    const SESSION_KEY = 'trashtalk.session_id';
+    /**
+     * Create and persist a new conversation identifier.
+     * @returns {string} Random conversation UUID.
+     */
+    function createSessionId() {
+        const id = crypto.randomUUID();
+        sessionStorage.setItem(SESSION_KEY, id);
+        return id;
+    }
+    let sessionId =
+        sessionStorage.getItem(SESSION_KEY) || createSessionId();
     let busy = false;
     let loadingHistory = true;
     let clearing = false;
@@ -81,7 +93,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const context = {
             ...conversationContext
         };
+        const currentSessionId = sessionId;
         store(() => window.DB.saveConversation({
+            session_id: currentSessionId,
             sender,
             message: text,
             context,
@@ -192,7 +206,11 @@ document.addEventListener('DOMContentLoaded', () => {
         updateControls();
         scrollToLatest();
         try {
-            const response = await window.rasaAPI.sendMessage(message, conversationContext);
+            const response = await window.rasaAPI.sendMessage(
+                message,
+                conversationContext,
+                sessionId
+            );
             if (requestGeneration !== generation) return;
             const replies = Array.isArray(response) ? response : response.messages;
             const readable = replies.filter(reply => reply && typeof reply.text === 'string' && reply.text.trim());
@@ -253,34 +271,59 @@ document.addEventListener('DOMContentLoaded', () => {
         sendMessage();
     }
 
+
+    /**
+     * Reset the current conversation and create an isolated session.
+     */
     async function clearChat() {
+        if (clearing) return;
+
+        const previousSessionId = sessionId;
+        sessionId = createSessionId();
+
         generation++;
         announcementId++;
         clearing = true;
-        const wasReadingEnabled = autoRead.checked;
-        autoRead.checked = false;
 
+        autoRead.checked = false;
         stopDictation();
         stopSpeech();
 
-        if (wasReadingEnabled) {
-            voiceStatus.textContent =
-                'Reading aloud is off. The microphone is off.';
-        }
+        voiceStatus.textContent =
+            'Reading aloud is off. The microphone is off.';
 
         messages.replaceChildren();
         conversationContext = {};
+        input.value = '';
+
         showError('');
         announcer.textContent = '';
-        if (busy) $('#typing-label').textContent = 'Finishing the previous request…';
-        updateControls();
-        if (window.DB) await store(() => window.DB.db.conversations.clear());
+
+        if (busy) {
+            $('#typing-label').textContent =
+                'Finishing the previous request…';
+        }
+
+        resizeInput();
+
+        if (window.DB) {
+            await store(() =>
+                window.DB.clearConversation(previousSessionId)
+            );
+        }
+
         clearing = false;
         updateControls();
+
         input.focus({
             preventScroll: true
         });
-        announce(busy ? 'Chat cleared. Waiting for the previous request to finish.' : 'Chat cleared. Ready for a new question.');
+
+        announce(
+            busy ?
+            'Chat cleared. Waiting for the previous request to finish.' :
+            'Chat cleared. Ready for a new question.'
+        );
     }
 
     function updateConnection(connected) {
@@ -461,7 +504,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const historyGeneration = generation;
         try {
             if (!window.DB) throw new Error('Storage unavailable');
-            const history = (await window.DB.getConversations()) || [];
+            const history =
+                (await window.DB.getConversations(sessionId)) || [];
             if (historyGeneration !== generation) return;
             history.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
             if (history.length) conversationContext.history = history.slice(-10);

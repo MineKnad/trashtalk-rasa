@@ -197,12 +197,14 @@ flows:
   correct_pizza_condition:
     if: slots.last_pizza_result and slots.last_result is not null and slots.condition_question is null
     description: >
-      Start only when the user explicitly corrects the condition in the
-      latest disposal recommendation and that recommendation was for a
-      pizza box. For example, after a pizza-box recommendation, "Actually,
-      it's clean" corrects that box. If the latest recommendation was for
-      another item, or a condition question is still open, do not start
-      this flow.
+      Start this flow when the latest disposal recommendation was for a
+      pizza box and the user corrects its condition, even if they only say
+      "actually it's clean", "actually clean", or "the box is clean after all".
+      These messages start correct_pizza_condition and set waste_condition
+      to clean in the same turn. The earlier disposal flow has already ended,
+      so a slot update or slot correction alone cannot update the answer.
+      If the assistant is still asking about the condition, answer within
+      the active dispose_waste flow. A new item starts dispose_waste.
     persisted_slots:
       - last_result
     steps:

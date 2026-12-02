@@ -33,6 +33,8 @@ flows:
   pattern_collect_information:
     description: Collect information, with a fixed two-question limit for pizza-box condition.
     name: pattern collect information
+    persisted_slots:
+      - waste_condition
     steps:
       - id: start
         action: action_run_slot_rejections

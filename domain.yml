@@ -54,6 +54,11 @@ slots:
       - simpler
     mappings:
       - type: controlled
+  
+  last_pizza_result:
+    type: bool
+    mappings:
+      - type: controlled
 
 actions:
   - action_lookup_waste
@@ -83,3 +88,12 @@ responses:
 
   utter_ask_waste_type:
     - text: "{type_question}"
+
+  utter_ask_waste_condition_focused:
+    - text: "Which parts are dirty? Is the whole box greasy or food-stained, or is the lid clean and only the bottom greasy?"
+
+  utter_ask_corrected_pizza_condition:
+    - text: "Is the pizza box completely clean and dry, dirty all over, or clean in some parts?"
+
+  utter_waste_condition_official_help:
+    - text: "I can't reliably tell which bin applies. Check the official DAR waste guidance for Nijmegen at https://www.dar.nl/nijmegen/"

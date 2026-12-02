@@ -5,6 +5,15 @@ flows:
     steps:
       - action: utter_greet
 
+  off_topic:
+    description: >
+      Start this flow for clearly unrelated requests, such as "Tell me a
+      joke", including requests for a joke about recycling. Greetings
+      belong to greet. Questions about disposing of a specific item belong
+      to dispose_waste, including when the item name is unfamiliar.
+    steps:
+      - action: utter_free_chitchat_response
+
   dispose_waste:
     description: >
       Provide waste disposal instructions for Nijmegen.

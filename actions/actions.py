@@ -75,21 +75,20 @@ def get_validated_item(
 ) -> str | None:
     """Return the validated waste item from the tracker."""
     value = tracker.get_slot(slot_name)
-    
+
     if not isinstance(value, str) or not value.strip():
         return None
-    
+
     value = " ".join(value.casefold().split()).strip(" .,!?\"'")
-    
+
     message = " ".join((tracker.latest_message.get("text") or "").casefold().split())
-    
+
     pattern = rf"(?<![\w-]){re.escape(value)}(?![\w-])"
-    
+
     if not value or not re.search(pattern, message):
         return None
 
     return value
-
 
 
 class ActionLookupWaste(Action):
@@ -148,7 +147,7 @@ class ActionLookupWaste(Action):
                 SlotSet("condition_question", result.question),
                 SlotSet("waste_condition", None),
             ]
-        
+
         if isinstance(result, Clarification) and result.allowed_item_ids:
             return [
                 SlotSet("pending_type_item", waste_item),
@@ -200,7 +199,7 @@ class ActionResolveWasteCondition(Action):
         dispatch_lookup_result(dispatcher, result, knowledge)
 
         return []
-    
+
 
 class ActionResolveWasteType(Action):
     """Resolve an ambiguous item using a user-specified subtype."""
@@ -237,19 +236,54 @@ class ActionResolveWasteType(Action):
         if not isinstance(clarification, Clarification):
             dispatch_lookup_result(dispatcher, None, knowledge)
             return []
-        
+
         result = lookup_disposal(
             waste_type,
             knowledge,
         )
-        
+
         if (
             not isinstance(result, WasteRule)
             or result.item_id not in clarification.allowed_item_ids
         ):
             dispatch_lookup_result(dispatcher, None, knowledge)
             return []
-        
+
+        dispatch_lookup_result(dispatcher, result, knowledge)
+
+        return []
+
+
+class ActionBulkyCollection(Action):
+    """Provide verified collection options for ordinary bulky waste."""
+
+    def name(self) -> str:
+        """Return the registered Rasa action name."""
+        return "action_bulky_collection"
+
+    def run(
+        self,
+        dispatcher: CollectingDispatcher,
+        tracker: Tracker,
+        domain: DomainDict,
+    ) -> list[EventType]:
+        """Retrieve collection guidance from the waste knowledge base."""
+        knowledge = load_knowledge_safely(dispatcher)
+
+        if knowledge is None:
+            return []
+
+        result = lookup_disposal(
+            "bulky_household_waste",
+            knowledge,
+        )
+
+        if not isinstance(result, WasteRule):
+            dispatch_lookup_result(dispatcher, None, knowledge)
+            return []
+
+        dispatcher.utter_message(text="For ordinary bulky household waste in Nijmegen:")
+
         dispatch_lookup_result(dispatcher, result, knowledge)
 
         return []

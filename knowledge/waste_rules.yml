@@ -183,20 +183,58 @@ rules:
   verified_on: '2026-11-30'
   review_status: pending
 
+
 - item_id: armchair
   aliases:
-  - armchair
-  - old armchair
-  - non-electric armchair
+    - armchair
+    - old armchair
+    - non-electric armchair
   condition: any
-  bin: Bulky household waste (grof huishoudelijk restafval) at a DAR recycling centre
-  preparation: null
-  reason: Large non-electric furniture is listed as bulky household waste.
+  bin: Bulky household waste (grof huishoudelijk restafval)
+  preparation: &bulky_preparation |
+    Do not put bulky furniture in your normal household waste bin.
+
+    Option 1 - Drop-off:
+    Bring it to the DAR recycling centre at Kanaalstraat 401, Nijmegen.
+    Take your waste pass (afvalpas) with you.
+    Check current opening hours and fees:
+    https://www.dar.nl/afval/milieustraten/
+
+    Option 2 - Home collection:
+    Arrange a bulky waste collection appointment with DAR.
+    Check the applicable fees and collection conditions before booking.
+
+    Book an appointment:
+    https://www.dar.nl/afval/grof-afval/afspraak-maken/
+
+    Collection rules:
+    https://www.dar.nl/aanbiedregels-grof-afval/
+  reason: Large non-electric furniture is too bulky for ordinary household waste collection.
   source_url: https://www.dar.nl/afval/milieustraten/afvalsoorten/
-  verified_on: '2026-11-30'
+  verified_on: '2026-12-02'
   review_status: pending
-  supporting_source_url: https://www.dar.nl/afval/milieustraten/
-  source_note: Ordinary non-electric furniture only; ask if electric or otherwise unusual. Check current access conditions before providing details.
+  supporting_source_url: https://www.dar.nl/afval/grof-afval/
+  source_note: Applies to ordinary non-electric armchairs. Check separate rules for unusual or electric furniture.
+
+- item_id: bulky_household_waste
+  aliases:
+    - bulky waste
+    - bulky household waste
+    - bulky residual waste
+    - grofvuil
+    - sofa
+    - old sofa
+    - couch
+    - old couch
+  condition: any
+  bin: Bulky household waste (grof huishoudelijk restafval)
+  preparation: *bulky_preparation
+  reason: Ordinary bulky household waste is too large or heavy for regular household waste collection.
+  source_url: https://www.dar.nl/afval/grof-afval/
+  verified_on: '2026-12-02'
+  review_status: pending
+  supporting_source_url: https://www.dar.nl/afval/milieustraten/afvalsoorten/
+  source_note: Applies to ordinary bulky household waste and non-electric furniture, not all large objects.
 
 - item_id: newspaper
   aliases:

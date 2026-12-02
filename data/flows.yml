@@ -26,6 +26,11 @@ flows:
       Questions containing an incorrect disposal suggestion are still disposal requests. Collect the waste item,
       not the suggested bin.
 
+      Request about disposing of a specific piece of furniture belong to this flow, even if the user asks where to take it.
+
+      General questions about bulky waste collection services, booking appointments or official collection information belong to 
+      bulky_collection instead.
+
       Examples of new disposal requests:
       - Where should I throw away a milk carton?
       - And an LED lamp?
@@ -37,6 +42,10 @@ flows:
       - Can I throw used batteries in the residual waste bin?
       - Where does a light bulb go?
       - How do I dispose of leftover paint?
+      - Where can I take an old armchair?
+      - Can I put an old armchair in my household waste bin?
+      - Where should I dispose of an old sofa?
+      - I want to get rid of my couch.
 
     steps:
       - set_slots:
@@ -56,11 +65,16 @@ flows:
 
           Do not include disposal instructions.
 
+          For furniture, preserve relevant details about its type. Do not remove information indicating that furniture is 
+          electric, motorized or otherwise unusual.
+
           Examples:
           "tissue" means tissue.
           "empty milk carton" means empty milk carton.
           "a greasy pizza box" means pizza box.
           "a clean pizza box" means pizza box.
+          "an old armchair" means old armchair.
+          "an old sofa" means old sofa.
 
       - action: action_lookup_waste
         next:
@@ -132,4 +146,29 @@ flows:
           - type_question: null
           - pending_type_item: null
         next: END
+
+  bulky_collection:
+    description: >
+      Provide official information about ordinary bulky household waste collection and drop-off options in Nijmegen.
+
+      Start this flow for general questions about bulky waste recycling centres, pickup appointments, collection conditions
+      or official sources for bulky waste.
+
+      Also use this flow for collection-related follow-up questions when the preceding conversation clearly concerns bulky waste.
+
+      Do not use this flow to classify an unknown waste item. Requests about disposing of a specific new item belong to dispose_waste.
+
+      Do not use this flow for battery collection, electrical waste or other waste streams.
+
+      Examples:
+      - How do I arrange bulky waste pickup?
+      - Where is a bulky waste drop-off point in Nijmegen?
+      - How can I book a bulky waste collection?
+      - What is your official source for bulky waste?
+      - Can I have it collected from home?
+
+      The last example applies only when the previous item was clearly identified as bulky household waste.
+
+    steps:
+      - action: action_bulky_collection
 

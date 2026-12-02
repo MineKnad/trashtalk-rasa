@@ -34,6 +34,12 @@ flows:
       Questions containing an incorrect disposal suggestion are still disposal requests. Collect the waste item,
       not the suggested bin.
 
+      Start this flow for unfamiliar items too. For "Where do I throw
+      away a florble pad?", collect florble pad. For "Batteries in residual
+      waste?" or "Can I put batteries in the household bin?", collect
+      batteries. If the flow has asked for more details about an unfamiliar
+      item, continue the current flow with the clarification reply.
+
       Always start dispose_waste when the user explicitly names a specific waste item that they want to dispose of.
 
       This includes furniture and bulky items, even when the user asks about drop-off locations or home collection.

@@ -48,6 +48,8 @@ flows:
       - action: "{{context.collect_action}}"
       - action: action_listen
         next:
+          - if: context.collect is "waste_item_detail"
+            then: END
           - if: context.collect is "waste_condition" and slots.condition_question is not null
             then: check_first_condition_reply
           - else: start

@@ -16,6 +16,9 @@ flows:
       Questions about ordinary bulky waste collection, drop-off locations, pickup appointments and official
       bulky waste sources belong to bulky_collection.
 
+      Requests for the reason, source, or simpler wording of the latest
+      disposal answer belong to disposal_why, disposal_source, or disposal_simpler.
+
     steps:
       - action: utter_search_unavailable
 

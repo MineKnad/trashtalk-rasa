@@ -55,6 +55,33 @@ def get_waste_condition(
     except (ValueError, TypeError):
         return WasteCondition.UNKNOWN
 
+def simplify_disposal(result: WasteRule) -> str:
+    """Give the essential disposal instructions in fewer words."""
+    if result.item_id == "milk_carton":
+        return "Empty and flatten the carton, then put it in Plastic+."
+
+    if result.item_id == "pizza_box":
+        if result.condition is WasteCondition.CLEAN:
+            return "Clean, dry box? Put it with paper and cardboard."
+        if result.condition is WasteCondition.GREASY:
+            return "Remove leftover food. Put the greasy box in residual waste."
+        if result.condition is WasteCondition.MIXED:
+            return (
+                "Put the clean pieces with paper and cardboard. "
+                "Put the greasy pieces in residual waste."
+            )
+
+    if result.parts:
+        instructions = "\n".join(
+            f"{part.name}: {part.bin}" for part in result.parts
+        )
+    else:
+        instructions = f"Use {result.bin}."
+
+    if result.preparation:
+        return f"{instructions}\n{result.preparation}"
+
+    return instructions
 
 def dispatch_lookup_result(
     dispatcher: CollectingDispatcher,
@@ -68,6 +95,27 @@ def dispatch_lookup_result(
     if isinstance(result, WasteRule):
         dispatcher.utter_message(response="utter_can_do_something_else")
 
+def remember_lookup_result(result: LookupResult) -> list[EventType]:
+    """Save follow-up answers for a resolved disposal rule."""
+    if not isinstance(result, WasteRule):
+        return []
+
+    source_lines = [f"DAR: {result.source_url}"]
+    if result.supporting_source_url:
+        source_lines.append(f"Supporting source: {result.supporting_source_url}")
+    if result.source_note:
+        source_lines.append(result.source_note)
+
+    return [
+        SlotSet(
+            "last_result",
+            {
+                "why": result.reason,
+                "source": "\n".join(source_lines),
+                "simpler": simplify_disposal(result),
+            },
+        )
+    ]
 
 def get_validated_item(
     tracker: Tracker,
@@ -156,8 +204,7 @@ class ActionLookupWaste(Action):
             ]
 
         dispatch_lookup_result(dispatcher, result, knowledge)
-
-        return []
+        return remember_lookup_result(result)
 
 
 class ActionResolveWasteCondition(Action):
@@ -197,8 +244,7 @@ class ActionResolveWasteCondition(Action):
             result = None
 
         dispatch_lookup_result(dispatcher, result, knowledge)
-
-        return []
+        return remember_lookup_result(result)
 
 
 class ActionResolveWasteType(Action):
@@ -250,8 +296,7 @@ class ActionResolveWasteType(Action):
             return []
 
         dispatch_lookup_result(dispatcher, result, knowledge)
-
-        return []
+        return remember_lookup_result(result)
 
 
 class ActionBulkyCollection(Action):
@@ -285,5 +330,42 @@ class ActionBulkyCollection(Action):
         dispatcher.utter_message(text="For ordinary bulky household waste in Nijmegen:")
 
         dispatch_lookup_result(dispatcher, result, knowledge)
+
+        return remember_lookup_result(result)
+
+class ActionDisposalFollowup(Action):
+    """Answer one follow-up about the latest disposal result."""
+
+    def name(self) -> str:
+        return "action_disposal_followup"
+
+    def run(
+        self,
+        dispatcher: CollectingDispatcher,
+        tracker: Tracker,
+        domain: DomainDict,
+    ) -> list[EventType]:
+        last_result = tracker.get_slot("last_result")
+        followup = tracker.get_slot("disposal_followup")
+
+        if not isinstance(last_result, dict):
+            dispatcher.utter_message(
+                text="Which item are you throwing away? I can explain once we find its bin."
+            )
+            return []
+
+        if followup not in ("why", "source", "simpler"):
+            dispatcher.utter_message(
+                text="Would you like the reason, the source, or a shorter answer?"
+            )
+            return []
+
+        answer = last_result.get(followup)
+        if isinstance(answer, str) and answer.strip():
+            dispatcher.utter_message(text=answer)
+        else:
+            dispatcher.utter_message(
+                text="I don't have that detail for the last item. Tell me the item and I'll look it up again."
+            )
 
         return []

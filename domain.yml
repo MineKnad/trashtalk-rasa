@@ -40,12 +40,27 @@ slots:
     type: text
     mappings:
       - type: controlled
+  
+  last_result:
+    type: any
+    mappings:
+      - type: controlled
+
+  disposal_followup:
+    type: categorical
+    values:
+      - why
+      - source
+      - simpler
+    mappings:
+      - type: controlled
 
 actions:
   - action_lookup_waste
   - action_resolve_waste_condition
   - action_resolve_waste_type
   - action_bulky_collection
+  - action_disposal_followup
 
 responses:
   utter_greet:

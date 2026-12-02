@@ -40,6 +40,22 @@ clarifications:
       - drink bottle
     question:
       What material is it made from, does it have a Dutch deposit logo?
+  generic_glass:
+    aliases:
+      - glass
+      - broken glass
+      - glass waste
+      - piece of glass
+      - glass shards
+    question: >
+      Is it a glass bottle, a glass jar, a drinking glass,
+      a mirror or window glass?
+    allowed_item_ids:
+      - glass_bottle
+      - glass_jar
+      - perfume_bottle
+      - drinking_glass
+      - flat_glass
 
 rules:
 - item_id: milk_carton
@@ -263,6 +279,15 @@ rules:
   - empty glass jar
   - empty jam jars
   - empty glass jars
+  - glass jars
+  - jam jars
+  - pickle jar
+  - pickle jars
+  - empty pickle jar
+  - honey jar
+  - empty honey jar
+  - glass food jar
+  - glass jam jar
   condition: any
   bin: Glass container (glasbak)
   preparation: Empty it; the lid can stay on. Sort by colour where indicated.
@@ -537,3 +562,81 @@ rules:
   review_status: pending
   supporting_source_url: https://www.statiegeldnederland.nl/consumenten/veelgestelde-vragen
 
+
+- item_id: glass_bottle
+  aliases:
+    - glass bottle
+    - glass bottles
+    - empty glass bottle
+    - empty glass bottles
+    - wine bottle
+    - wine bottles
+    - empty wine bottle
+    - glass beer bottle
+    - glass beer bottles
+    - empty glass beer bottle
+    - glass drink bottle
+    - glass juice bottle
+    - glass water bottle
+  condition: any
+  bin: |
+    Deposit return point (statiegeld) if the bottle has a deposit.
+    Otherwise, use the glass container (glasbak) for ordinary
+    transparent glass packaging.
+  preparation: |
+    Empty the bottle. Caps, labels and corks can stay on
+    when using the glass container.
+    If the bottle contains hazardous substances or is not
+    transparent, check the official waste guide first.
+  reason: Packaging glass can be recycled into new glass products.
+  source_url: https://www.dar.nl/afval/glas/
+  verified_on: '2026-12-02'
+  review_status: pending
+  supporting_source_url: https://www.afvalscheidingswijzer.nl/alle-afvalproducten/glas/glazen-fles-of-pot
+
+- item_id: drinking_glass
+  aliases:
+    - drinking glass
+    - drinking glasses
+    - broken drinking glass
+    - broken drinking glasses
+    - wine glass
+    - wine glasses
+    - broken wine glass
+    - broken wine glasses
+    - beer glass
+    - broken beer glass
+    - tea glass
+    - broken tea glass
+    - glass tumbler
+    - crystal glass
+  condition: any
+  bin: Residual waste (restafval)
+  preparation: Wrap sharp fragments securely to prevent injuries.
+  reason: Drinking glasses are not packaging glass and may interfere with glass recycling.
+  source_url: https://www.afvalscheidingswijzer.nl/alle-afvalproducten/glas/glas-dat-geen-verpakking-is
+  verified_on: '2026-12-02'
+  review_status: pending
+  supporting_source_url: https://www.dar.nl/afval/glas/
+
+- item_id: flat_glass
+  aliases:
+    - mirror
+    - mirrors
+    - broken mirror
+    - mirror glass
+    - window glass
+    - broken window glass
+    - flat glass
+    - glass pane
+  condition: any
+  bin: Flat glass (vlakglas) collection point at a DAR recycling centre.
+  preparation: |
+    Do not put it in the glass container.
+    Transport it safely. Check DAR's instructions if it
+    still has a frame, sealant or electrical components.
+  reason: Flat glass requires a separate collection and recycling process.
+  source_url: https://www.dar.nl/afval/milieustraten/afvalsoorten/
+  verified_on: '2026-12-02'
+  review_status: pending
+  supporting_source_url: https://www.afvalscheidingswijzer.nl/alle-afvalproducten/glas/spiegel

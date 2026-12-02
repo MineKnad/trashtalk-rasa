@@ -1,4 +1,3 @@
-
 flows:
   greet:
     description: >
@@ -12,8 +11,8 @@ flows:
 
       Start this flow for every new waste disposal request, including follow-up requests about another item.
 
-      A bare item name is a complete disposal request, including after a greeting, a fallback, or an
-      invitation to ask about another item.
+      A bare item name is a complete disposal request, including after a greeting, a fallback, or an invitation
+      to ask about another item.
 
       Each new item requires a new execution of this flow.
 
@@ -26,12 +25,18 @@ flows:
       Questions containing an incorrect disposal suggestion are still disposal requests. Collect the waste item,
       not the suggested bin.
 
-      Request about disposing of a specific piece of furniture belong to this flow, even if the user asks where to take it.
+      Always start dispose_waste when the user explicitly names a specific waste item that they want to dispose of.
 
-      General questions about bulky waste collection services, booking appointments or official collection information belong to 
-      bulky_collection instead.
+      This includes furniture and bulky items, even when the user asks about drop-off locations or home collection.
 
-      Examples of new disposal requests:
+      Always collect waste_item for these requests.
+
+      General questions about bulky waste services without a specific new item belong to bulky_collection.
+
+      Follow-up questions about collection services for a previously identified bulky waste item also belong
+      to bulky_collection if no new item is mentioned.
+
+      Examples that MUST start dispose_waste:
       - Where should I throw away a milk carton?
       - And an LED lamp?
       - What about a tissue?
@@ -43,9 +48,20 @@ flows:
       - Where does a light bulb go?
       - How do I dispose of leftover paint?
       - Where can I take an old armchair?
-      - Can I put an old armchair in my household waste bin?
-      - Where should I dispose of an old sofa?
+      - Where can I dispose of an old sofa?
+      - Can I put an old armchair in my normal household waste?
+      - Can I have my electric armchair collected?
       - I want to get rid of my couch.
+
+      Examples that belong to bulky_collection instead:
+      - How do I arrange bulky waste pickup?
+      - Where is a bulky waste drop-off point in Nijmegen?
+      - What is your official source for bulky waste?
+
+      After a previous bulky waste answer, questions such as "Can I have it collected from home?" must start
+      bulky_collection instead of dispose_waste.
+
+      Do not invent slot names or generate commands for slots that are not defined in this flow.
 
     steps:
       - set_slots:
@@ -147,28 +163,37 @@ flows:
           - pending_type_item: null
         next: END
 
+  
   bulky_collection:
     description: >
-      Provide official information about ordinary bulky household waste collection and drop-off options in Nijmegen.
+      Answer general questions about ordinary bulky household waste collection services in Nijmegen.
 
-      Start this flow for general questions about bulky waste recycling centres, pickup appointments, collection conditions
-      or official sources for bulky waste.
+      Start this flow for questions about bulky waste pickup, booking appointments, recycling centres and official sources
+      when no specific new waste item needs classification.
 
-      Also use this flow for collection-related follow-up questions when the preceding conversation clearly concerns bulky waste.
+      Also START this flow for follow-up questions about home collection or drop-off after a previous bulky waste answer.
 
-      Do not use this flow to classify an unknown waste item. Requests about disposing of a specific new item belong to dispose_waste.
-
-      Do not use this flow for battery collection, electrical waste or other waste streams.
-
-      Examples:
+      Examples that MUST start bulky_collection:
       - How do I arrange bulky waste pickup?
       - Where is a bulky waste drop-off point in Nijmegen?
       - How can I book a bulky waste collection?
       - What is your official source for bulky waste?
-      - Can I have it collected from home?
 
-      The last example applies only when the previous item was clearly identified as bulky household waste.
+      Contextual follow-up examples after bulky waste guidance:
+      - Can I have it collected from home?
+      - Can they pick it up?
+      - How do I arrange collection?
+      - Where can I book an appointment?
+
+      Every such follow-up requires a new execution of this flow, even if bulky_collection was previously completed.
+
+      This flow does not collect or require any slots. Do not generate SetSlot commands for this flow.
+      Do not invent slot names or collection preferences.
+
+      If the user explicitly names a specific new waste item, start dispose_waste instead and collect waste_item.
+
+      Do not classify unknown items as bulky waste. Do not use this flow for electrical or hazardous waste.
+      Do not assume bulky waste context if it is unclear.
 
     steps:
       - action: action_bulky_collection
-

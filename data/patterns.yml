@@ -9,8 +9,12 @@ flows:
 
   pattern_search:
     description: >
-      Handle general informational requests that cannot be answered through a disposal flow.
+      Handle general informational requests that cannot be answered through an existing flow.
+
       Questions about disposing of a specific waste item belong to dispose_waste.
+
+      Questions about ordinary bulky waste collection, drop-off locations, pickup appointments and official
+      bulky waste sources belong to bulky_collection.
 
     steps:
       - action: utter_search_unavailable

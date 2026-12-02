@@ -45,6 +45,7 @@ actions:
   - action_lookup_waste
   - action_resolve_waste_condition
   - action_resolve_waste_type
+  - action_bulky_collection
 
 responses:
   utter_greet:

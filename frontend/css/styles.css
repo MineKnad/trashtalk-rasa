@@ -913,3 +913,11 @@ dialog p {
         border-bottom: 1px solid CanvasText;
     }
 }
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}

@@ -257,8 +257,17 @@ document.addEventListener('DOMContentLoaded', () => {
         generation++;
         announcementId++;
         clearing = true;
+        const wasReadingEnabled = autoRead.checked;
+        autoRead.checked = false;
+
         stopDictation();
         stopSpeech();
+
+        if (wasReadingEnabled) {
+            voiceStatus.textContent =
+                'Reading aloud is off. The microphone is off.';
+        }
+
         messages.replaceChildren();
         conversationContext = {};
         showError('');
@@ -280,13 +289,25 @@ document.addEventListener('DOMContentLoaded', () => {
         $('#connection-notice').hidden = connected !== false;
     }
 
+
     function stopSpeech() {
+        const wasSpeaking = speechActive;
+
         speechGeneration++;
         speechActive = false;
+
         if (synth) synth.cancel();
+
         stopReading.hidden = true;
+
+        if (wasSpeaking) {
+            voiceStatus.textContent =
+                'Reading stopped. The microphone is off.';
+        }
+
         updateControls();
     }
+
 
     function speakText(text) {
         if (!autoRead.checked || !synth || listening) return;

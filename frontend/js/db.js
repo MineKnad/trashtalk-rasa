@@ -20,7 +20,7 @@
         try {
             const id = await db.conversations.add({
                 ...conversationData,
-                timestamp: new Date().toISOString()
+                timestamp: conversationData.timestamp || new Date().toISOString()
             });
             console.log(`Conversation saved with ID: ${id}`);
             return id;

@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const stopReading = $('#stop-speaking');
     const voiceStatus = $('#voice-status');
     const clearDialog = $('#clear-dialog');
+    const exportButton = $('#export-chat');
     const synth = window.speechSynthesis;
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let conversationContext = {};
@@ -65,6 +66,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateControls() {
         const locked = busy || loadingHistory || clearing;
+        exportButton.disabled =
+            locked || listening || messages.childElementCount === 0;
         sendButton.disabled = locked || listening || !input.value.trim();
         input.readOnly = busy || clearing;
         micButton.disabled = locked || speechActive || !Recognition;
@@ -272,6 +275,88 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
+/**
+ * Return the completed messages from the current conversation.
+ * @returns {Array<Object>} Ordered transcript entries.
+ */
+function collectTranscript() {
+    const rows = messages.querySelectorAll(
+        '.message:not(.pending)'
+    );
+
+    return Array.from(rows, (row, index) => ({
+        message_index: index + 1,
+        sender: row.classList.contains('user-message')
+            ? 'user'
+            : 'assistant',
+        timestamp: row.querySelector('time')?.dateTime || null,
+        text: row.querySelector('.message-text')?.textContent || ''
+    }));
+}
+
+/**
+ * Export the current transcript using a pseudonymous participant ID.
+ */
+function exportConversation() {
+    if (busy || loadingHistory || clearing || listening) return;
+
+    const transcript = collectTranscript();
+
+    if (!transcript.length) {
+        announce('There are no messages to export.');
+        return;
+    }
+
+    const value = window.prompt(
+        'Enter the participant code (e.g. P01). Do not enter a name.'
+    );
+
+    if (value === null) return;
+
+    const participantId = value.trim().toUpperCase();
+
+    if (!/^P\d{2,3}$/.test(participantId)) {
+        showError('Please use a participant code such as P01.');
+        return;
+    }
+
+    const data = {
+        schema_version: '1.0',
+        participant_id: participantId,
+        exported_at: new Date().toISOString(),
+        user_turns: transcript.filter(
+            entry => entry.sender === 'user'
+        ).length,
+        assistant_messages: transcript.filter(
+            entry => entry.sender === 'assistant'
+        ).length,
+        messages: transcript
+    };
+
+    const blob = new Blob(
+        [JSON.stringify(data, null, 2)],
+        { type: 'application/json' }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = `trashtalk-${participantId}.json`;
+
+    document.body.append(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showError('');
+    announce(
+        'Conversation export requested. Verify the downloaded file before clearing the chat.'
+    );
+}
+
+
     /**
      * Reset the current conversation and create an isolated session.
      */
@@ -472,6 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (clearDialog.returnValue === 'clear') clearChat();
     });
     micButton.addEventListener('click', toggleDictation);
+    exportButton.addEventListener('click', exportConversation);
     autoRead.addEventListener('change', () => {
         stopSpeech();
         voiceStatus.textContent = autoRead.checked ? 'New replies will be read aloud. The microphone stays off.' : 'Reading aloud is off. The microphone stays off.';

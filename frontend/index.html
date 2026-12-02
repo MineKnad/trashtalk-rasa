@@ -64,15 +64,26 @@
                     <div>
                         <h1>TrashTalk</h1>
                         <p>Ask about an item and I’ll help you sort it correctly in Nijmegen.</p>
+                    </div>                    
+                    <div class="header-actions">
+                        <button class="quiet-button"
+                                id="export-chat"
+                                type="button"
+                                title="Export the current conversation"
+                                disabled>
+                            Export chat
+                        </button>
+
+                        <button class="quiet-button btn-clear"
+                                type="button"
+                                aria-label="Clear chat history"
+                                title="Clear chat history">
+                            <svg class="icon" aria-hidden="true">
+                                <use href="#icon-clear" />
+                            </svg>
+                            <span>Clear chat</span>
+                        </button>
                     </div>
-                    <button class="quiet-button btn-clear"
-                            type="button"
-                            aria-label="Clear chat history"
-                            title="Clear chat history">
-                        <svg class="icon" aria-hidden="true">
-                            <use href="#icon-clear" />
-                        </svg><span>Clear chat</span>
-                    </button>
                 </header>
                 <section class="chat-workspace" aria-label="Chat with TrashTalk">
                     <div class="conversation-scroll"

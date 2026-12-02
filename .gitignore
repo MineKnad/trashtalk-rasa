@@ -54,3 +54,8 @@ MANIFEST
 
 *.imap_settings.json
 .imap_settings.json
+
+# Private user study data
+study_data/
+study_exports/
+trashtalk-P*.json

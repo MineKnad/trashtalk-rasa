@@ -59,7 +59,7 @@ slots:
     type: bool
     mappings:
       - type: controlled
-  
+
   needs_waste_item_detail:
     type: bool
     mappings:

@@ -75,7 +75,7 @@ flows:
           - else: END
 
   pattern_cannot_handle:
-    description: Route an unrecognized reply during pizza-box clarification back to its collection step. Return unrecognized clarification replies to the active collection step.
+    description: Return unrecognized clarification replies to the active collection step.
     steps:
       - noop: true
         next:

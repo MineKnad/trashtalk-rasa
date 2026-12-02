@@ -123,7 +123,8 @@ flows:
           "an old armchair" means old armchair.
           "an old sofa" means old sofa.
 
-      - action: action_lookup_waste
+      - id: lookup_waste
+        action: action_lookup_waste
         next:
           - if: slots.condition_question is not null
             then: clarify_condition

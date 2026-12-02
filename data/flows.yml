@@ -219,10 +219,18 @@ flows:
 
   disposal_source:
     description: >
-      Start when the user asks for the source of the latest disposal
-      recommendation. Examples include "source?", "where did you get that?",
-      and "what's the source for the milk carton?" General requests for
-      official bulky waste sources belong to bulky_collection.
+      After a disposal answer, start this flow when the user asks where the
+      recommendation came from. A message consisting only of "source" or
+      "source?" is a complete follow-up and starts this flow even after
+      another follow-up. Also use it for "where did you get that?".
+      General requests for official bulky waste sources belong to
+      bulky_collection.
+    
+    #description: >
+      #Start when the user asks for the source of the latest disposal
+      #recommendation. Examples include "source?", "where did you get that?",
+      #and "what's the source for the milk carton?" General requests for
+      #official bulky waste sources belong to bulky_collection.
     steps:
       - set_slots:
           - disposal_followup: source
@@ -230,9 +238,15 @@ flows:
 
   disposal_simpler:
     description: >
-      Start when the user asks for the latest disposal recommendation in
-      simpler or shorter words. Examples include "simpler", "say that more
-      simply", and "can you make that easier to understand?"
+      After a disposal answer, start this flow when the user asks for shorter
+      or easier wording of the disposal instructions. A message consisting
+      only of "simpler" or "simpler?" is a complete follow-up and starts this
+      flow even after another follow-up. Also use it for "say that more
+      simply" and "can you make that easier to understand?".
+    #description: >
+    #  Start when the user asks for the latest disposal recommendation in
+    #  simpler or shorter words. Examples include "simpler", "say that more
+    #  simply", and "can you make that easier to understand?"
     steps:
       - set_slots:
           - disposal_followup: simpler

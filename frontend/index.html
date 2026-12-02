@@ -1,66 +1,189 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#163e32">
-    <meta name="description" content="Waste sorting help for Nijmegen. Ask TrashTalk how to dispose of an item.">
-    <title>TrashTalk · Waste sorting help for Nijmegen</title>
-    <link rel="stylesheet" href="css/styles.css">
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.4/dexie.min.js"></script>
-    <script defer src="js/db.js"></script>
-    <script defer src="js/rasa-api.js"></script>
-    <script defer src="js/app.js"></script>
-</head>
-<body>
-    <a class="skip-link" href="#message-input">Skip to message input</a>
-    <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M5 18C2 8 10 4 21 3c0 11-5 18-14 16M4 21 15 10"/></symbol>
-        <symbol id="icon-chat" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 18 0Z"/><path d="M7 10h8m-8 4h5"/></symbol>
-        <symbol id="icon-carton" viewBox="0 0 24 24"><path d="M7 3h8l3 5v13H5V8l2-5Zm0 0 3 5v13M5 8h13m-8 0 5-5m-2 9h2v5h-2"/></symbol>
-        <symbol id="icon-pizza" viewBox="0 0 24 24"><path d="m4 8 7 13L21 6C15 2 9 3 4 8Zm0 0L2 5c6-5 14-5 21-1l-2 2"/><circle cx="11" cy="10" r="1"/><circle cx="12" cy="15" r="1"/><circle cx="16" cy="8" r="1"/></symbol>
-        <symbol id="icon-battery" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="3"/><path d="M9 4V2h6v2m-6 6h6m-3-3v6m-3 4h6"/></symbol>
-        <symbol id="icon-sofa" viewBox="0 0 24 24"><path d="M5 11V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4M5 20v-2m14 2v-2M5 14h14M5 14v-3a2 2 0 0 0-4 0v5a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v3M12 4v10"/></symbol>
-        <symbol id="icon-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></symbol>
-        <symbol id="icon-sound" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5V4Zm5 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
-        <symbol id="icon-clear" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
-    </svg>
-    <div class="app-shell">
-        <aside class="brand-panel" aria-label="About TrashTalk">
-            <div class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-leaf"/></svg></span><div><span class="brand-name">TrashTalk</span><span class="brand-location">Waste sorting help for Nijmegen</span></div></div>
-        </aside>
-        <main class="main-content" id="main-content">
-            <header class="chat-header"><div><h1>TrashTalk</h1><p>Ask about an item and I’ll help you sort it correctly in Nijmegen.</p></div><button class="quiet-button btn-clear" type="button" aria-label="Clear chat history" title="Clear chat history"><svg class="icon" aria-hidden="true"><use href="#icon-clear"/></svg><span>Clear chat</span></button></header>
-            <section class="chat-workspace" aria-label="Chat with TrashTalk">
-                <div class="conversation-scroll" id="conversation-scroll" tabindex="0" aria-label="Conversation. Scroll to review messages.">
-                    <div class="welcome-screen" id="welcome-screen">
-                        <h2 id="examples-title">Example questions</h2>
-                        <div class="example-grid" role="group" aria-labelledby="examples-title">
-                            <button class="example-card" type="button" data-question="Where does a milk carton go?"><span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-carton"/></svg></span><span>Where does a milk carton go?</span></button>
-                            <button class="example-card" type="button" data-question="What about a pizza box?"><span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-pizza"/></svg></span><span>What about a pizza box?</span></button>
-                            <button class="example-card" type="button" data-question="How do I dispose of batteries?"><span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-battery"/></svg></span><span>How do I dispose of batteries?</span></button>
-                            <button class="example-card" type="button" data-question="What do I do with an old armchair?"><span class="example-icon"><svg class="icon" aria-hidden="true"><use href="#icon-sofa"/></svg></span><span>What do I do with an old armchair?</span></button>
-                        </div>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#163e32">
+        <meta name="description"
+              content="Waste sorting help for Nijmegen. Ask TrashTalk how to dispose of an item.">
+        <title>TrashTalk · Waste sorting help for Nijmegen</title>
+        <link rel="stylesheet" href="css/styles.css">
+        <script defer
+                src="https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.4/dexie.min.js"></script>
+        <script defer src="js/db.js"></script>
+        <script defer src="js/rasa-api.js"></script>
+        <script defer src="js/app.js"></script>
+    </head>
+    <body>
+        <a class="skip-link" href="#message-input">Skip to message input</a>
+        <svg class="icon-library"
+             xmlns="http://www.w3.org/2000/svg"
+             aria-hidden="true">
+            <symbol id="icon-leaf" viewBox="0 0 24 24">
+            <path d="M5 18C2 8 10 4 21 3c0 11-5 18-14 16M4 21 15 10" />
+            </symbol>
+            <symbol id="icon-chat" viewBox="0 0 24 24">
+            <path d="M20 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 18 0Z" />
+            <path d="M7 10h8m-8 4h5" />
+            </symbol>
+            <symbol id="icon-carton" viewBox="0 0 24 24">
+            <path d="M7 3h8l3 5v13H5V8l2-5Zm0 0 3 5v13M5 8h13m-8 0 5-5m-2 9h2v5h-2" />
+            </symbol>
+            <symbol id="icon-pizza" viewBox="0 0 24 24">
+            <path d="m4 8 7 13L21 6C15 2 9 3 4 8Zm0 0L2 5c6-5 14-5 21-1l-2 2" />
+            <circle cx="11" cy="10" r="1" /><circle cx="12" cy="15" r="1" /><circle cx="16" cy="8" r="1" /></symbol>
+            <symbol id="icon-battery" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="3" />
+            <path d="M9 4V2h6v2m-6 6h6m-3-3v6m-3 4h6" />
+            </symbol>
+            <symbol id="icon-sofa" viewBox="0 0 24 24">
+            <path d="M5 11V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4M5 20v-2m14 2v-2M5 14h14M5 14v-3a2 2 0 0 0-4 0v5a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v3M12 4v10" />
+            </symbol>
+            <symbol id="icon-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3" />
+            <path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8" />
+            </symbol>
+            <symbol id="icon-sound" viewBox="0 0 24 24">
+            <path d="m11 4-6 5H2v6h3l6 5V4Zm5 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+            </symbol>
+            <symbol id="icon-clear" viewBox="0 0 24 24">
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+            </symbol>
+        </svg>
+        <div class="app-shell">
+            <aside class="brand-panel" aria-label="About TrashTalk">
+                <div class="brand">
+                    <span class="brand-mark">
+                        <svg class="icon" aria-hidden="true">
+                            <use href="#icon-leaf" />
+                        </svg>
+                    </span>
+                    <div><span class="brand-name">TrashTalk</span><span class="brand-location">Waste sorting help for Nijmegen</span></div>
+                </div>
+            </aside>
+            <main class="main-content" id="main-content">
+                <header class="chat-header">
+                    <div>
+                        <h1>TrashTalk</h1>
+                        <p>Ask about an item and I’ll help you sort it correctly in Nijmegen.</p>
                     </div>
-                    <div class="chat-messages" role="log" aria-label="Chat messages" aria-live="off" aria-relevant="additions"></div>
-                    <div id="typing-indicator" class="typing-indicator" hidden><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="typing-label">TrashTalk is thinking…</span></div>
-                </div>
-                <div class="composer-area">
-                    <div id="connection-notice" class="connection-notice" hidden><span>We can’t reach TrashTalk right now. Your message will stay here.</span><button type="button" id="check-connection">Check connection</button></div>
-                    <div id="message-error" class="message-error" role="alert" hidden></div>
-                    <form id="message-form" class="message-form">
-                        <label class="sr-only" for="message-input">Ask TrashTalk a waste-disposal question</label>
-                        <div class="chat-input"><textarea id="message-input" name="message" placeholder="What would you like to throw away?" rows="1" maxlength="4000" aria-describedby="input-help"></textarea><button class="mic-button icon-button" type="button" aria-label="Dictate a message" aria-pressed="false" title="Dictate a message"><svg class="icon" aria-hidden="true"><use href="#icon-mic"/></svg></button><button class="send-button" type="submit" disabled>Send<span class="sr-only"> message</span></button></div>
-                        <div class="composer-meta"><span id="input-help">Enter to send · Shift + Enter for a new line</span><span class="connection-status" id="connection-status" role="status"><span class="status-dot" aria-hidden="true"></span><span id="connection-label">Checking connection…</span></span></div>
-                        <div class="voice-controls"><label class="voice-toggle" for="autoReadResponses"><input type="checkbox" id="autoReadResponses"><svg class="icon" aria-hidden="true"><use href="#icon-sound"/></svg><span>Read replies aloud</span></label><button type="button" class="quiet-button stop-speaking" id="stop-speaking" hidden>Stop reading</button><span id="voice-status" class="voice-status" role="status"></span></div>
-                    </form>
-                    <p class="collection-link"><a href="https://www.dar.nl/">Collection information at Dar</a></p>
-                </div>
-            </section>
-        </main>
-    </div>
-    <div id="chat-announcements" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-    <dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-description"><h2 id="clear-title">Clear this chat?</h2><p id="clear-description">This removes the messages saved in this browser. Your draft will stay in the text field.</p><form method="dialog" class="dialog-actions"><button class="quiet-button" value="cancel" autofocus>Keep chatting</button><button class="primary-button" value="clear">Clear chat</button></form></dialog>
-    <noscript><p class="noscript-message">TrashTalk needs JavaScript to send messages. Please enable it in your browser.</p></noscript>
-</body>
-</html>
+                    <button class="quiet-button btn-clear"
+                            type="button"
+                            aria-label="Clear chat history"
+                            title="Clear chat history">
+                        <svg class="icon" aria-hidden="true">
+                            <use href="#icon-clear" />
+                        </svg><span>Clear chat</span>
+                    </button>
+                </header>
+                <section class="chat-workspace" aria-label="Chat with TrashTalk">
+                    <div class="conversation-scroll"
+                         id="conversation-scroll"
+                         role="region"
+                         tabindex="0"
+                         aria-label="Conversation. Scroll to review messages.">
+                        <div class="welcome-screen" id="welcome-screen">
+                            <h2 id="examples-title">Example questions</h2>
+                            <div class="example-grid" role="group" aria-labelledby="examples-title">
+                                <button class="example-card"
+                                        type="button"
+                                        data-question="Where does a milk carton go?">
+                                    <span class="example-icon">
+                                        <svg class="icon" aria-hidden="true">
+                                            <use href="#icon-carton" />
+                                        </svg></span><span>Where does a milk carton go?</span>
+                                    </button>
+                                    <button class="example-card"
+                                            type="button"
+                                            data-question="What about a pizza box?">
+                                        <span class="example-icon">
+                                            <svg class="icon" aria-hidden="true">
+                                                <use href="#icon-pizza" />
+                                            </svg></span><span>What about a pizza box?</span>
+                                        </button>
+                                        <button class="example-card"
+                                                type="button"
+                                                data-question="How do I dispose of batteries?">
+                                            <span class="example-icon">
+                                                <svg class="icon" aria-hidden="true">
+                                                    <use href="#icon-battery" />
+                                                </svg></span><span>How do I dispose of batteries?</span>
+                                            </button>
+                                            <button class="example-card"
+                                                    type="button"
+                                                    data-question="What do I do with an old armchair?">
+                                                <span class="example-icon">
+                                                    <svg class="icon" aria-hidden="true">
+                                                        <use href="#icon-sofa" />
+                                                    </svg></span><span>What do I do with an old armchair?</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="chat-messages"
+                                             role="log"
+                                             aria-label="Chat messages"
+                                             aria-live="off"
+                                             aria-relevant="additions"></div>
+                                        <div id="typing-indicator" class="typing-indicator" hidden><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="typing-label">TrashTalk is thinking…</span></div>
+                                    </div>
+                                    <div class="composer-area">
+                                        <div id="connection-notice" class="connection-notice" hidden>
+                                            <span>We can’t reach TrashTalk right now. Your message will stay here.</span><button type="button" id="check-connection">Check connection</button>
+                                        </div>
+                                        <div id="message-error" class="message-error" role="alert" hidden></div>
+                                        <form id="message-form" class="message-form">
+                                            <label class="sr-only"
+                                                   for="message-input">Ask TrashTalk a waste-disposal question</label>
+                                            <div class="chat-input">
+                                                <textarea id="message-input"
+                                                          name="message"
+                                                          placeholder="What would you like to throw away?"
+                                                          rows="1"
+                                                          maxlength="4000"
+                                                          aria-describedby="input-help"></textarea><button class="mic-button icon-button"
+                                                                                                           type="button"
+                                                                                                           aria-label="Dictate a message"
+                                                                                                           aria-pressed="false"
+                                                                                                           title="Dictate a message">
+                                                <svg class="icon" aria-hidden="true">
+                                                    <use href="#icon-mic" />
+                                                </svg>
+                                                </button><button class="send-button"
+                                                                 type="submit"
+                                                                 disabled>Send<span class="sr-only"> message</span></button>
+                                            </div>
+                                            <div class="composer-meta"><span id="input-help">Enter to send · Shift + Enter for a new line</span><span class="connection-status" id="connection-status" role="status"><span class="status-dot" aria-hidden="true"></span><span id="connection-label">Checking connection…</span></span></div>
+                                            <div class="voice-controls">
+                                                <label class="voice-toggle" for="autoReadResponses">
+                                                    <input type="checkbox"
+                                                           id="autoReadResponses"><svg class="icon"
+                                                                                       aria-hidden="true">
+                                                        <use href="#icon-sound" />
+                                                    </svg><span>Read replies aloud</span></label><button type="button"
+                                                                                                         class="quiet-button stop-speaking"
+                                                                                                         id="stop-speaking"
+                                                                                                         hidden>Stop reading</button>
+                                                    <span id="voice-status" class="voice-status" role="status"></span>
+                                                </div>
+                                            </form>
+                                            <p class="collection-link"><a href="https://www.dar.nl/">Collection information at Dar</a></p>
+                                        </div>
+                                    </section>
+                                </main>
+                            </div>
+                            <div id="chat-announcements"
+                                 class="sr-only"
+                                 aria-live="polite"
+                                 aria-atomic="true"></div>
+                            <dialog id="clear-dialog"
+                                    aria-labelledby="clear-title"
+                                    aria-describedby="clear-description">
+                                <h2 id="clear-title">Clear this chat?</h2>
+                                <p id="clear-description">This removes the messages saved in this browser. Your draft will stay in the text field.</p>
+                                <form method="dialog" class="dialog-actions">
+                                    <button class="quiet-button" value="cancel" autofocus>Keep chatting</button><button class="primary-button" value="clear">Clear chat</button>
+                                </form>
+                            </dialog>
+                            <noscript>
+                                <p class="noscript-message">TrashTalk needs JavaScript to send messages. Please enable it in your browser.</p>
+                            </noscript>
+                        </body>
+                    </html>
